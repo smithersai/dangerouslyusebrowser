@@ -323,15 +323,23 @@
 
         <div class="note platform">
           <strong>Platform availability:</strong> Compiled and verified end-to-end on <strong>Linux x86-64</strong> today.
-          <span><strong>macOS arm64</strong> binary support is coming soon (building on macOS currently compiles the Node N-API bridge and SDK only).</span>
+          <span><strong>macOS arm64:</strong> The npm package includes a prebuilt Node N-API bridge. Installing the macOS browser requires a separate Chromium bundle.</span>
         </div>
 
-        <h3>1. Install Dub and fetch the Chromium fork</h3>
+        <h3>1. Install the Dub CLI</h3>
         <div class="code-block">
-          <pre><code>npm i -g dangerouslyusebrowser
-dub install</code></pre>
+          <pre><code>npm i -g dangerouslyusebrowser</code></pre>
           <button class="copy-btn" type="button" data-copy>Copy</button>
         </div>
+        <p>
+          Before running <code>dub install</code>, check the <a href="https://github.com/smithersai/dangerouslyusebrowser/releases/tag/v0.1.0-alpha.1">default release</a> for your browser archive and its entry in <code>SHA256SUMS.txt</code>.
+          The installer expects <code>dub-chromium-157.0.8082.0-linux-x64.tar.gz</code> on Linux x86-64 and <code>dub-chromium-157.0.8082.0-darwin-arm64.tar.gz</code> on Apple silicon.
+          The release workflow uploads the <code>dangerouslyusebrowser-*.tgz</code> npm package and its checksum. The browser archive and its checksum entry require a separate upload.
+        </p>
+        <p>
+          <code>dub install</code> checks the browser archive against the release manifest before extraction.
+          For manual verification on macOS, download the manifest and the assets listed in it to the same directory and run <code>shasum -a 256 -c SHA256SUMS.txt</code> there before extracting.
+        </p>
 
         <h3>2. Start the browser and authenticated MCP server</h3>
         <div class="code-block">

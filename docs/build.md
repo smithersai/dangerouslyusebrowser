@@ -28,9 +28,14 @@ One authoritative builder compiles the source tree. Seams are small reviewable o
 
 ## Evidence boundaries
 
+The following observations describe the initial build checkpoint.
+
 - Native addon build: passed on the local Mac.
 - Unit/protocol/MCP fixture tests: 11 passed at the initial SDK checkpoint.
 - Chromium overlay application: not verified.
 - GN generation and Chromium compilation: not run.
 - Real-browser acceptance suite and demo: not implemented/run.
-- Installable browser archive/npm release: not produced.
+
+## Published installation assets
+
+The [v0.1.0-alpha.1 GitHub release](https://github.com/smithersai/dangerouslyusebrowser/releases/tag/v0.1.0-alpha.1) includes the npm package `dangerouslyusebrowser-0.1.0-alpha.1.tgz` and the checksum manifest `SHA256SUMS.txt`. The installable Chromium platform archive and its corresponding checksum entry are absent from that release. `dub install` requires both.
