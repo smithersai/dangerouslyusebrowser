@@ -260,3 +260,52 @@ test('HTTP MCP boundary blocks untrusted principals from invoking privileged too
   assert.equal(maintainerAllowed.status, 200);
   assert.equal(forwardedCalls, 2);
 });
+
+test('HTTP auth endpoints reject foreign origins, forged hosts, and expired session tokens', async t => {
+  const authority = new TokenAuthority({ staticToken: 'dub-boundary-master-token-0123456789' });
+  const server = await listen(async () => Response.json({ ok: true }), {
+    port: 0,
+    authority,
+  });
+  t.after(() => server.close());
+
+  const minted = authority.mintOneTimeToken({
+    principal: 'sandbox:short-session',
+    role: 'sandbox',
+    ttlMs: 30_000,
+    sessionTtlMs: 1_000,
+  });
+
+  // Foreign Origin on /auth/exchange must be blocked with 403 without consuming the OTT
+  const foreignExchange = await fetch(`${server.url}/auth/exchange`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      origin: 'https://attacker.example',
+    },
+    body: JSON.stringify({ token: minted.oneTimeToken }),
+  });
+  assert.equal(foreignExchange.status, 403);
+
+  // Legitimate loopback redemption still works because the foreign origin was rejected first
+  const okExchange = await fetch(`${server.url}/auth/exchange`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token: minted.oneTimeToken }),
+  });
+  assert.equal(okExchange.status, 200);
+  const { sessionToken } = await okExchange.json();
+
+  // Immediately valid on /auth/whoami
+  const validRes = await fetch(`${server.url}/auth/whoami`, {
+    headers: { authorization: `Bearer ${sessionToken}` },
+  });
+  assert.equal(validRes.status, 200);
+
+  // Wait past short session TTL -> /auth/whoami must reject with 401
+  await delay(1_050);
+  const expiredRes = await fetch(`${server.url}/auth/whoami`, {
+    headers: { authorization: `Bearer ${sessionToken}` },
+  });
+  assert.equal(expiredRes.status, 401);
+});

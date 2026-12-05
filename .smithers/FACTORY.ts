@@ -2,13 +2,12 @@
  * The Smithers Cloud coding factory for smithersai/dangerouslyusebrowser (Dub):
  * https://smithers.sh/smithersai/dangerouslyusebrowser
  *
- * Projected into .smithers/factory.json by `npm run factory:write`
- * (//.smithers:factory-write) and drift-checked by `npm run factory:check`
+ * Verified against .smithers/factory.json by `npm run factory:check`
  * (//.smithers:factory-check).
  *
  * The personalized repository home for Maintainers, Contributors, and Viewers
  * lives in .smithers/home.json and is schema-checked against `@smthrs/views`
- * by //.smithers:home-check.
+ * by `npm run home:check` (//.smithers:home-check).
  */
 import { Smithers as S } from "@smthrs/targets"
 

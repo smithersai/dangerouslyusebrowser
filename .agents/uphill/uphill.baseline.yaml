@@ -34,7 +34,7 @@ typescript-quality:
     src/plugins.ts: { baseline: 64 }
     src/runtime.ts: { baseline: 6 }
     src/smithers-runtime.ts: { baseline: 30 }
-    src/triggers.ts: { baseline: 63 }
+    src/triggers.ts: { baseline: 51 }
 
 mcp-security:
   loopback-and-timing-safe:
@@ -49,13 +49,13 @@ mcp-security:
 testing-and-fuzz:
   test-to-src-ratio:
     "*": { target: 55 }
-    dub: { baseline: 68 }
+    dub: { baseline: 72 }
   fuzz-tests:
     "*": { target: 5 }
-    tests/fuzz.test.mjs: { baseline: 8 }
+    tests/fuzz.test.mjs: { baseline: 9 }
   unit-tests:
     "*": { target: 25 }
-    "tests/*.test.mjs": { baseline: 46 }
+    "tests/*.test.mjs": { baseline: 51 }
   browser-acceptance-suites:
     "*": { target: 5 }
     tests/browser: { baseline: 6 }

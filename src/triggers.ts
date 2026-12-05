@@ -67,6 +67,7 @@ export type TriggerHistoryEntry = {
 type DirectCallbackHandler = {
   id: string;
   kind: string;
+  stage?: 'request' | 'response' | 'both';
   match?: string;
   pluginId?: string;
   networkRuleId?: string;
@@ -225,6 +226,7 @@ export class TriggerEngine {
     this.directCallbacks.set(id, {
       id,
       kind: opts.kind,
+      stage: opts.stage,
       match: opts.match,
       pluginId: opts.pluginId,
       networkRuleId,
@@ -310,6 +312,9 @@ export class TriggerEngine {
     if (rec.networkRuleId) {
       await this.browser.removeRule(rec.networkRuleId).catch(() => {});
     }
+    if (!rec.realmId) {
+      await this.codeRuntime.resetRealm(`trigger-${rec.id}`).catch(() => {});
+    }
     return true;
   }
 
@@ -365,6 +370,28 @@ export class TriggerEngine {
     return false;
   }
 
+  private async dispatchDirectCallback(msg: Extract<NativeStreamMessage, { type: 'callback' }>): Promise<boolean> {
+    for (const cb of this.directCallbacks.values()) {
+      const kindMatches =
+        cb.kind === msg.kind ||
+        (cb.stage === 'both' && (msg.kind === 'net.request' || msg.kind === 'net.response'));
+      if (!kindMatches) continue;
+      if (cb.networkRuleId && msg.data.ruleId && cb.networkRuleId !== msg.data.ruleId) continue;
+      if (cb.kind === 'page.exposed' && cb.match && cb.match !== msg.data.name) continue;
+      try {
+        const decision = await cb.handler(msg.data);
+        await this.browser.respondCallback(msg.callbackId, decision).catch(() => {});
+      } catch (err) {
+        const fallback = msg.kind === 'page.exposed'
+          ? { error: err instanceof Error ? err.message : String(err) }
+          : { action: 'continue' };
+        await this.browser.respondCallback(msg.callbackId, fallback).catch(() => {});
+      }
+      return true;
+    }
+    return false;
+  }
+
   private async handleCallbackMessage(msg: Extract<NativeStreamMessage, { type: 'callback' }>) {
     // WebSocket bridge exposed function -> route as 'ws.message' trigger!
     const effectiveKind =
@@ -377,21 +404,7 @@ export class TriggerEngine {
         : msg.data;
 
     // 1. Check direct plugin callbacks first (e.g., dub.net.handle / dub.exposeFunction).
-    for (const cb of this.directCallbacks.values()) {
-      if (cb.kind !== msg.kind) continue;
-      if (cb.networkRuleId && msg.data.ruleId && cb.networkRuleId !== msg.data.ruleId) continue;
-      if (cb.kind === 'page.exposed' && cb.match && cb.match !== msg.data.name) continue;
-      try {
-        const decision = await cb.handler(msg.data);
-        await this.browser.respondCallback(msg.callbackId, decision).catch(() => {});
-      } catch (err) {
-        const fallback = msg.kind === 'page.exposed'
-          ? { error: err instanceof Error ? err.message : String(err) }
-          : { action: 'continue' };
-        await this.browser.respondCallback(msg.callbackId, fallback).catch(() => {});
-      }
-      return;
-    }
+    if (await this.dispatchDirectCallback(msg)) return;
 
     // 2. Match reactive triggers (code / agent / jev).
     const matched = [...this.triggers.values()].find(t => {
@@ -436,8 +449,13 @@ export class TriggerEngine {
   ): Promise<Record<string, unknown>> {
     const started = Date.now();
     trig.fires += 1;
+    let shouldDisposeRealm = false;
     if (trig.once) {
-      void this.remove(trig.id);
+      this.triggers.delete(trig.id);
+      if (trig.networkRuleId) {
+        void this.browser.removeRule(trig.networkRuleId).catch(() => {});
+      }
+      shouldDisposeRealm = !trig.realmId;
     }
 
     const recordHistory = (ok: boolean, decision?: Record<string, unknown>, error?: string) => {
@@ -515,7 +533,10 @@ export class TriggerEngine {
               event: { ...payload, jev: jevRes.answers },
               timeoutMs: trig.timeoutMs,
             });
-            if (cellRes.ok && cellRes.output && typeof cellRes.output === 'object') {
+            if (!cellRes.ok) {
+              throw new Error(cellRes.error?.message ?? 'Jev-escalated agent cell failed');
+            }
+            if (cellRes.output && typeof cellRes.output === 'object' && !Array.isArray(cellRes.output)) {
               decision = cellRes.output as Record<string, unknown>;
             }
           } else if (turn.decision) {
@@ -527,7 +548,10 @@ export class TriggerEngine {
             event: { ...payload, jev: jevRes.answers },
             timeoutMs: trig.timeoutMs,
           });
-          if (cellRes.ok && cellRes.output && typeof cellRes.output === 'object') {
+          if (!cellRes.ok) {
+            throw new Error(cellRes.error?.message ?? 'Jev-routed code cell failed');
+          }
+          if (cellRes.output && typeof cellRes.output === 'object' && !Array.isArray(cellRes.output)) {
             decision = cellRes.output as Record<string, unknown>;
           }
         } else if (route && typeof route === 'object') {
@@ -543,6 +567,10 @@ export class TriggerEngine {
       const msg = err instanceof Error ? err.message : String(err);
       recordHistory(false, undefined, msg);
       throw err;
+    } finally {
+      if (shouldDisposeRealm) {
+        await this.codeRuntime.resetRealm(`trigger-${trig.id}`).catch(() => {});
+      }
     }
   }
 

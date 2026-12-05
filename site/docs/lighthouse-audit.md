@@ -47,9 +47,9 @@ Open the interactive SVG gauge dashboard at [dangerouslyusebrowser.smithers.sh/a
 
 | Metric | Score | Value | Target |
 | --- | --- | --- | --- |
-| Test to src ratio | 93/100 | `68` | `>= 55` |
-| Fuzz tests | 95/100 | `8` | `>= 5` |
-| Unit tests | 97/100 | `46` | `>= 25` |
+| Test to src ratio | 94/100 | `72` | `>= 55` |
+| Fuzz tests | 96/100 | `9` | `>= 5` |
+| Unit tests | 98/100 | `51` | `>= 25` |
 | Browser acceptance suites | 92/100 | `6` | `>= 5` |
 
 ### Docs, Wiki & Footprint (100/100)

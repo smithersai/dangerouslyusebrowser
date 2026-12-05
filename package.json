@@ -37,8 +37,8 @@
     "prepack": "npm run build",
     "smthrs": "smthrs",
     "ci": "smthrs ci //...",
-    "factory:write": "smthrs target //.smithers:factory-write --write",
-    "factory:check": "smthrs ci //.smithers:factory-check"
+    "factory:check": "smthrs ci //.smithers:factory-check",
+    "home:check": "smthrs ci //.smithers:home-check"
   },
   "dependencies": {
     "@smthrs/harness": "^1.0.0-rc.18",

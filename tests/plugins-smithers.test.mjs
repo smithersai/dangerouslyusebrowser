@@ -501,3 +501,154 @@ test('BYO Agent HTTP webhook and CLI adapters work end-to-end', async t => {
   assert.equal(cliTurn.adapter, 'cli');
   assert.equal(cliTurn.decision.seen, 'page.dialog');
 });
+
+test('Plugin dub.net.handle with stage="both" handles both net.request and net.response callbacks', async t => {
+  const fx = await startFixtureSocket(t);
+  const browser = new Browser(new NativeBridge(fx.sock, 5000));
+  const rt = new DubRuntime(browser);
+  t.after(() => rt.close());
+
+  const seenStages = [];
+  await rt.plugins.load({
+    name: 'dual-stage-plugin',
+    async setup(dub) {
+      await dub.net.handle(
+        '*/api/dual*',
+        req => {
+          seenStages.push(req.stage);
+          if (req.stage === 'request') {
+            return { action: 'modify', requestHeaders: { 'x-dub-stage': 'req' } };
+          }
+          return { action: 'mock', status: 200, json: { rewritten: true, stage: req.stage } };
+        },
+        { stage: 'both' }
+      );
+    },
+  });
+
+  const rule = [...fx.rules.values()].find(r => r.pluginId === 'dual-stage-plugin');
+  assert.ok(rule);
+  assert.equal(rule.stage, 'both');
+
+  fx.pushFrame({
+    protocol: 1,
+    type: 'callback',
+    callbackId: 'cb-dual-req',
+    kind: 'net.request',
+    deadlineMs: 5000,
+    data: { ruleId: rule.id, stage: 'request', url: 'https://app.test/api/dual', method: 'GET', body: '' },
+  });
+  fx.pushFrame({
+    protocol: 1,
+    type: 'callback',
+    callbackId: 'cb-dual-res',
+    kind: 'net.response',
+    deadlineMs: 5000,
+    data: { ruleId: rule.id, stage: 'response', url: 'https://app.test/api/dual', method: 'GET', status: 200, body: '{}' },
+  });
+
+  for (let i = 0; i < 60 && (!fx.callbackReplies.has('cb-dual-req') || !fx.callbackReplies.has('cb-dual-res')); i++) {
+    await new Promise(r => setTimeout(r, 25));
+  }
+  assert.deepEqual(seenStages, ['request', 'response']);
+  assert.equal(fx.callbackReplies.get('cb-dual-req').action, 'modify');
+  assert.equal(fx.callbackReplies.get('cb-dual-req').requestHeaders['x-dub-stage'], 'req');
+  assert.equal(fx.callbackReplies.get('cb-dual-res').action, 'mock');
+  assert.equal(JSON.parse(fx.callbackReplies.get('cb-dual-res').body).rewritten, true);
+});
+
+test('Jev-routed code cell failures enforce failOpen=false and record ok=false in trigger history', async t => {
+  const fx = await startFixtureSocket(t);
+  const browser = new Browser(new NativeBridge(fx.sock, 5000));
+  const rt = new DubRuntime(browser, {
+    jev: {
+      script: () => ({ verdict: { choice: 'escalate' } }),
+    },
+  });
+  t.after(() => rt.close());
+
+  const trig = await rt.triggers.register({
+    on: 'net.request',
+    match: '*/api/strict*',
+    mode: 'jev',
+    questions: {
+      verdict: { type: 'choice', options: ['escalate', 'allow'], instructions: 'Route request' },
+    },
+    jevRoutes: { escalate: 'code', allow: { action: 'continue' } },
+    code: 'throw new Error("policy cell crashed");',
+    failOpen: false,
+  });
+
+  fx.pushFrame({
+    protocol: 1,
+    type: 'callback',
+    callbackId: 'cb-jev-fail',
+    kind: 'net.request',
+    deadlineMs: 5000,
+    data: { ruleId: trig.networkRuleId, url: 'https://app.test/api/strict', method: 'POST', body: '' },
+  });
+
+  for (let i = 0; i < 60 && !fx.callbackReplies.has('cb-jev-fail'); i++) {
+    await new Promise(r => setTimeout(r, 25));
+  }
+  assert.deepEqual(fx.callbackReplies.get('cb-jev-fail'), { action: 'block' });
+  const hist = rt.triggers.getHistory(5);
+  assert.equal(hist.length, 1);
+  assert.equal(hist[0].ok, false);
+  assert.match(hist[0].error, /policy cell crashed/);
+});
+
+test('One-shot triggers and agent.turn code cells dispose ephemeral QuickJS realms cleanly', async t => {
+  const fx = await startFixtureSocket(t);
+  const browser = new Browser(new NativeBridge(fx.sock, 5000));
+  const rt = new DubRuntime(browser, {
+    agent: {
+      kind: 'custom',
+      handler: async () => ({
+        code: 'ctx.done({ action: "mock", status: 204, body: "" });',
+      }),
+    },
+  });
+  t.after(() => rt.close());
+
+  const trig = await rt.triggers.register({
+    on: 'net.request',
+    match: '*/api/once*',
+    mode: 'code',
+    once: true,
+    code: 'ctx.done({ action: "continue", onceHandled: true });',
+  });
+
+  fx.pushFrame({
+    protocol: 1,
+    type: 'callback',
+    callbackId: 'cb-once-1',
+    kind: 'net.request',
+    deadlineMs: 5000,
+    data: { ruleId: trig.networkRuleId, url: 'https://app.test/api/once', method: 'GET', body: '' },
+  });
+
+  for (let i = 0; i < 60 && !fx.callbackReplies.has('cb-once-1'); i++) {
+    await new Promise(r => setTimeout(r, 25));
+  }
+  assert.equal(fx.callbackReplies.get('cb-once-1').onceHandled, true);
+  assert.equal(rt.triggers.list().length, 0);
+  // Wait a tick for finally() realm disposal
+  await new Promise(r => setTimeout(r, 25));
+  assert.equal(rt.code.listRealms().some(r => r.realmId === `trigger-${trig.id}`), false);
+
+  // Calling agent.turn with code from a persistent realm must dispose its ephemeral sub-realm
+  const evalRes = await rt.code.evaluate(
+    `
+    const turn = await ctx.call("agent.turn", { event: "manual", prompt: "return code" });
+    ctx.done(turn);
+    `,
+    { realmId: 'keeper' }
+  );
+  assert.equal(evalRes.ok, true, JSON.stringify(evalRes));
+  assert.equal(evalRes.output.executedCell, true);
+  assert.deepEqual(
+    rt.code.listRealms().map(r => r.realmId),
+    ['keeper']
+  );
+});

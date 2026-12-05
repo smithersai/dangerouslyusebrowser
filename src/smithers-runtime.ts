@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import * as Cell from '@smthrs/harness/Cell';
 import * as QuickJSSandbox from '@smthrs/harness/QuickJSSandbox';
 import * as Sandbox from '@smthrs/harness/Sandbox';
@@ -229,19 +230,24 @@ export class SmithersCodeRuntime {
         timeoutMs: i.timeoutMs ? Number(i.timeoutMs) : 30000,
       });
       if (response.code) {
-        const sub = await this.evaluate(response.code, {
-          realmId: `agent-turn-${Date.now()}`,
-          event: (i.payload as Record<string, unknown>) ?? {},
-          timeoutMs: i.timeoutMs ? Number(i.timeoutMs) : 30000,
-        });
-        return {
-          adapter: response.adapter,
-          executedCell: true,
-          decision: sub.output,
-          prints: sub.prints,
-          ok: sub.ok,
-          ...(sub.error ? { error: sub.error } : {}),
-        };
+        const ephemeralRealmId = `agent-turn-${randomUUID().slice(0, 8)}`;
+        try {
+          const sub = await this.evaluate(response.code, {
+            realmId: ephemeralRealmId,
+            event: (i.payload as Record<string, unknown>) ?? {},
+            timeoutMs: i.timeoutMs ? Number(i.timeoutMs) : 30000,
+          });
+          return {
+            adapter: response.adapter,
+            executedCell: true,
+            decision: sub.output,
+            prints: sub.prints,
+            ok: sub.ok,
+            ...(sub.error ? { error: sub.error } : {}),
+          };
+        } finally {
+          await this.resetRealm(ephemeralRealmId).catch(() => {});
+        }
       }
       return response;
     });
@@ -254,7 +260,10 @@ export class SmithersCodeRuntime {
           Effect.provide(QuickJSSandbox.layerVariantLive),
           Effect.provide(QuickJSSandbox.layerClockLive)
         )
-      );
+      ).catch(err => {
+        this.sandboxPromise = undefined;
+        throw err;
+      });
     }
     return this.sandboxPromise;
   }
@@ -371,7 +380,9 @@ export class SmithersCodeRuntime {
     }
 
     if (tag === 'raised') {
-      const errObj = outcome.error as { name?: string; message?: string } | undefined;
+      const errObj =
+        (outcome.error as { name?: string; message?: string } | undefined) ??
+        (outcome as { name?: string; message?: string });
       return {
         ok: false,
         realmId,
@@ -379,7 +390,10 @@ export class SmithersCodeRuntime {
         outcome: 'raised',
         prints: frameResult.prints,
         bindings,
-        error: { code: errObj?.name ?? 'Error', message: errObj?.message ?? 'Cell threw an exception' },
+        error: {
+          code: typeof errObj.name === 'string' && errObj.name ? errObj.name : 'Error',
+          message: typeof errObj.message === 'string' && errObj.message ? errObj.message : 'Cell threw an exception',
+        },
       };
     }
 

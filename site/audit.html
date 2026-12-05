@@ -108,7 +108,7 @@
           <div>
             <div class="eyebrow">
               <span class="dot" aria-hidden="true"></span>
-              <span>Uphill Backpressure &middot; Chromium 157.0.8082.0 &middot; Generated 2026-11-27T08:21:28Z</span>
+              <span>Uphill Backpressure &middot; Chromium 157.0.8082.0 &middot; Generated 2026-12-05T23:04:13Z</span>
             </div>
             <h1>Dub Lighthouse Audit Report</h1>
             <p>
@@ -744,14 +744,14 @@
                 
               </div>
               <div class="lh-item-row ">
-                <code class="lh-item-name">src/triggers.ts</code>
-                <span class="lh-item-val">63</span>
+                <code class="lh-item-name">src/cli.ts</code>
+                <span class="lh-item-val">54</span>
                 <span class="lh-item-target">Target: &lt;= 110</span>
                 
               </div>
               <div class="lh-item-row ">
-                <code class="lh-item-name">src/cli.ts</code>
-                <span class="lh-item-val">54</span>
+                <code class="lh-item-name">src/triggers.ts</code>
+                <span class="lh-item-val">51</span>
                 <span class="lh-item-target">Target: &lt;= 110</span>
                 
               </div>
@@ -921,16 +921,16 @@
               <span class="lh-status-dot lh-dot-pass" aria-label="Passing"></span>
               <span class="lh-metric-name">Test to src ratio</span>
               <span class="lh-metric-weight">w=2</span>
-              <span class="lh-metric-score lh-pass">93/100</span>
+              <span class="lh-metric-score lh-pass">94/100</span>
             </summary>
             <div class="lh-metric-body">
               <p class="lh-metric-desc">Maintain at least 55% test-to-source line ratio across tests/ vs src/ + native/.</p>
               <div class="lh-items">
               <div class="lh-item-row ">
                 <code class="lh-item-name">dub</code>
-                <span class="lh-item-val">68</span>
+                <span class="lh-item-val">72</span>
                 <span class="lh-item-target">Target: &gt;= 55</span>
-                <span class="lh-item-note">68% (3453 test lines / 5084 src+native lines)</span>
+                <span class="lh-item-note">72% (3693 test lines / 5127 src+native lines)</span>
               </div></div>
             </div>
           </details>
@@ -940,14 +940,14 @@
               <span class="lh-status-dot lh-dot-pass" aria-label="Passing"></span>
               <span class="lh-metric-name">Fuzz tests</span>
               <span class="lh-metric-weight">w=2</span>
-              <span class="lh-metric-score lh-pass">95/100</span>
+              <span class="lh-metric-score lh-pass">96/100</span>
             </summary>
             <div class="lh-metric-body">
               <p class="lh-metric-desc">Keep broad fuzz coverage across N-API framing, HTTP boundaries, SHA-256 installer, durations, and one-time auth.</p>
               <div class="lh-items">
               <div class="lh-item-row ">
                 <code class="lh-item-name">tests/fuzz.test.mjs</code>
-                <span class="lh-item-val">8</span>
+                <span class="lh-item-val">9</span>
                 <span class="lh-item-target">Target: &gt;= 5</span>
                 
               </div></div>
@@ -959,14 +959,14 @@
               <span class="lh-status-dot lh-dot-pass" aria-label="Passing"></span>
               <span class="lh-metric-name">Unit tests</span>
               <span class="lh-metric-weight">w=2</span>
-              <span class="lh-metric-score lh-pass">97/100</span>
+              <span class="lh-metric-score lh-pass">98/100</span>
             </summary>
             <div class="lh-metric-body">
               <p class="lh-metric-desc">Maintain comprehensive unit, bridge, MCP, auth, trigger, and plugin test coverage across tests/*.test.mjs.</p>
               <div class="lh-items">
               <div class="lh-item-row ">
                 <code class="lh-item-name">tests/*.test.mjs</code>
-                <span class="lh-item-val">46</span>
+                <span class="lh-item-val">51</span>
                 <span class="lh-item-target">Target: &gt;= 25</span>
                 
               </div></div>
@@ -1572,14 +1572,14 @@
               &quot;note&quot;: null
             },
             {
-              &quot;name&quot;: &quot;src/triggers.ts&quot;,
-              &quot;value&quot;: 63,
+              &quot;name&quot;: &quot;src/cli.ts&quot;,
+              &quot;value&quot;: 54,
               &quot;target&quot;: null,
               &quot;note&quot;: null
             },
             {
-              &quot;name&quot;: &quot;src/cli.ts&quot;,
-              &quot;value&quot;: 54,
+              &quot;name&quot;: &quot;src/triggers.ts&quot;,
+              &quot;value&quot;: 51,
               &quot;target&quot;: null,
               &quot;note&quot;: null
             },
@@ -1749,9 +1749,9 @@
           &quot;description&quot;: &quot;Maintain at least 55% test-to-source line ratio across tests/ vs src/ + native/.&quot;,
           &quot;kind&quot;: &quot;count&quot;,
           &quot;unit&quot;: null,
-          &quot;value&quot;: 68,
+          &quot;value&quot;: 72,
           &quot;item&quot;: &quot;dub&quot;,
-          &quot;score&quot;: 93,
+          &quot;score&quot;: 94,
           &quot;target&quot;: 55,
           &quot;default&quot;: 55,
           &quot;note&quot;: null,
@@ -1761,9 +1761,9 @@
           &quot;items&quot;: [
             {
               &quot;name&quot;: &quot;dub&quot;,
-              &quot;value&quot;: 68,
+              &quot;value&quot;: 72,
               &quot;target&quot;: null,
-              &quot;note&quot;: &quot;68% (3453 test lines / 5084 src+native lines)&quot;
+              &quot;note&quot;: &quot;72% (3693 test lines / 5127 src+native lines)&quot;
             }
           ]
         },
@@ -1773,9 +1773,9 @@
           &quot;description&quot;: &quot;Keep broad fuzz coverage across N-API framing, HTTP boundaries, SHA-256 installer, durations, and one-time auth.&quot;,
           &quot;kind&quot;: &quot;count&quot;,
           &quot;unit&quot;: null,
-          &quot;value&quot;: 8,
+          &quot;value&quot;: 9,
           &quot;item&quot;: &quot;tests/fuzz.test.mjs&quot;,
-          &quot;score&quot;: 95,
+          &quot;score&quot;: 96,
           &quot;target&quot;: 5,
           &quot;default&quot;: 5,
           &quot;note&quot;: null,
@@ -1785,7 +1785,7 @@
           &quot;items&quot;: [
             {
               &quot;name&quot;: &quot;tests/fuzz.test.mjs&quot;,
-              &quot;value&quot;: 8,
+              &quot;value&quot;: 9,
               &quot;target&quot;: null,
               &quot;note&quot;: null
             }
@@ -1797,9 +1797,9 @@
           &quot;description&quot;: &quot;Maintain comprehensive unit, bridge, MCP, auth, trigger, and plugin test coverage across tests/*.test.mjs.&quot;,
           &quot;kind&quot;: &quot;count&quot;,
           &quot;unit&quot;: null,
-          &quot;value&quot;: 46,
+          &quot;value&quot;: 51,
           &quot;item&quot;: &quot;tests/*.test.mjs&quot;,
-          &quot;score&quot;: 97,
+          &quot;score&quot;: 98,
           &quot;target&quot;: 25,
           &quot;default&quot;: 25,
           &quot;note&quot;: null,
@@ -1809,7 +1809,7 @@
           &quot;items&quot;: [
             {
               &quot;name&quot;: &quot;tests/*.test.mjs&quot;,
-              &quot;value&quot;: 46,
+              &quot;value&quot;: 51,
               &quot;target&quot;: null,
               &quot;note&quot;: null
             }
@@ -1931,7 +1931,44 @@
     }
   ],
   &quot;opportunities&quot;: [],
-  &quot;changes&quot;: [],
+  &quot;changes&quot;: [
+    {
+      &quot;category&quot;: &quot;typescript-quality&quot;,
+      &quot;subject&quot;: null,
+      &quot;metric&quot;: &quot;ts-max-fn-lines&quot;,
+      &quot;item&quot;: &quot;src/triggers.ts&quot;,
+      &quot;change&quot;: &quot;better&quot;,
+      &quot;before&quot;: 63,
+      &quot;after&quot;: 51
+    },
+    {
+      &quot;category&quot;: &quot;testing-and-fuzz&quot;,
+      &quot;subject&quot;: null,
+      &quot;metric&quot;: &quot;test-to-src-ratio&quot;,
+      &quot;item&quot;: &quot;dub&quot;,
+      &quot;change&quot;: &quot;better&quot;,
+      &quot;before&quot;: 68,
+      &quot;after&quot;: 72
+    },
+    {
+      &quot;category&quot;: &quot;testing-and-fuzz&quot;,
+      &quot;subject&quot;: null,
+      &quot;metric&quot;: &quot;fuzz-tests&quot;,
+      &quot;item&quot;: &quot;tests/fuzz.test.mjs&quot;,
+      &quot;change&quot;: &quot;better&quot;,
+      &quot;before&quot;: 8,
+      &quot;after&quot;: 9
+    },
+    {
+      &quot;category&quot;: &quot;testing-and-fuzz&quot;,
+      &quot;subject&quot;: null,
+      &quot;metric&quot;: &quot;unit-tests&quot;,
+      &quot;item&quot;: &quot;tests/*.test.mjs&quot;,
+      &quot;change&quot;: &quot;better&quot;,
+      &quot;before&quot;: 46,
+      &quot;after&quot;: 51
+    }
+  ],
   &quot;comparison&quot;: null
 }</pre>
       </details>

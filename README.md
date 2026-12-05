@@ -14,7 +14,7 @@ Agent -> One-Time Auth -> dub serve /mcp -> QuickJS + incur -> C++20 N-API -> Fo
 - **Mythical History:** [history](https://dangerouslyusebrowser.smithers.sh/history)
 - **Smithers Cloud MCP:** `https://smithers.sh/api/mcp` (configured in [`.mcp.json`](.mcp.json))
 
-**Status:** Compiled and verified end-to-end on **Linux x86-64** against pinned Chromium `157.0.8082.0` (`0e331aaf43bf`). All 37 bridge/unit/fuzz/auth/plugin/factory tests, all 4 real-browser acceptance suites (headless and visible Xvfb), all 3 launch demos, and standalone packaged-bundle verification pass. See the [2026-11-23 launch evidence bundle](docs/evidence/2026-11-23/README.md).
+**Status:** Compiled and verified end-to-end on **Linux x86-64** against pinned Chromium `157.0.8082.0` (`0e331aaf43bf`). All 51 bridge/unit/fuzz/auth/plugin/factory tests, all 4 real-browser acceptance suites (headless and visible Xvfb), all 3 launch demos, and standalone packaged-bundle verification pass. See the [2026-11-23 launch evidence bundle](docs/evidence/2026-11-23/README.md).
 
 > **Platform note:** The compiled Chromium fork is currently built and verified for **Linux x86-64**. Building the Node N-API addon on macOS compiles the bridge and SDK only.
 > The [v0.1.0-alpha.1 release assets](https://github.com/smithersai/dangerouslyusebrowser/releases/tag/v0.1.0-alpha.1) include the npm package and its checksum manifest. Browser installation requires a separate Chromium platform archive, which is absent from this release.

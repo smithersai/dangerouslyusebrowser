@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { watch, type FSWatcher } from 'node:fs';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -457,5 +457,6 @@ export class PluginManager {
     for (const name of [...this.plugins.keys()]) {
       await this.unload(name);
     }
+    await rm(this.tempDir, { recursive: true, force: true }).catch(() => {});
   }
 }

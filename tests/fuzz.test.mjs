@@ -15,6 +15,8 @@ import {
   TokenAuthority,
   createCommands,
   duration,
+  extractCellCode,
+  extractJsonDecision,
   installBrowser,
   listen,
   parseSha256Sums,
@@ -431,5 +433,43 @@ test('fuzz: Smithers Home.read() handles 100 malformed, oversized, and injection
     };
     const parsed = Home.read(JSON.stringify(candidate));
     assert.ok(parsed && typeof parsed._tag === 'string');
+  }
+});
+
+test('fuzz: AgentBridge extractCellCode and extractJsonDecision survive 200 adversarial LLM replies', () => {
+  const rng = mulberry32(0xdeadbeef);
+  const langs = ['cell', 'ts', 'typescript', 'js', 'javascript', 'json', 'python', ''];
+  const snippets = [
+    '',
+    '{}',
+    '{"action":"continue"}',
+    '[{"not":"object"}]',
+    '{"__proto__":{"polluted":true},"action":"block"}',
+    'ctx.done({ action: "mock", status: 200 });',
+    'unterminated ```cell\nconst x = 1;',
+    'prefix text { broken json } {"action":"modify","status":201} trailing',
+    '```json\n{"action":"block"}\n```',
+    '```cell\nconst a = 1;\n```\ntext\n```ts\nctx.done({ a });\n```',
+  ];
+
+  // Deterministic edge checks
+  assert.deepEqual(extractJsonDecision('```json\n{"action":"block"}\n```'), { action: 'block' });
+  assert.equal(extractJsonDecision('[1, 2, 3]'), undefined);
+  assert.equal(extractJsonDecision('plain prose without json'), undefined);
+  assert.equal(
+    extractCellCode('```cell\nconst a = 1;\n```\ntext\n```ts\nctx.done({ a });\n```'),
+    'const a = 1;\n\nctx.done({ a });'
+  );
+  assert.equal(extractCellCode('```python\nprint(1)\n```'), undefined);
+
+  for (let i = 0; i < 200; i++) {
+    const lang = langs[Math.floor(rng() * langs.length)];
+    const body = snippets[Math.floor(rng() * snippets.length)];
+    const reply = rng() < 0.5 ? `Here is my reply:\n\`\`\`${lang}\n${body}\n\`\`\`\nDone.` : `${body}\n${snippets[i % snippets.length]}`;
+    const cell = extractCellCode(reply);
+    const dec = extractJsonDecision(reply);
+    assert.ok(cell === undefined || typeof cell === 'string');
+    assert.ok(dec === undefined || (typeof dec === 'object' && dec !== null && !Array.isArray(dec)));
+    assert.equal(({}).polluted, undefined);
   }
 });
