@@ -60,9 +60,11 @@ jobs:
       - name: Install elan and the pinned Lean toolchain
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat verify/lean/lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build proofs and the oracle executable (warnings are errors)
-        run: lake --dir verify/lean build
+        working-directory: verify/lean
+        run: lake build
       - name: Axiom audit (standard axioms only)
         run: python3 scripts/check-lean-hygiene.py --axioms --stats
       - uses: actions/setup-node@v7

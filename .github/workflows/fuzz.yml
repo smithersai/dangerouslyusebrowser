@@ -62,9 +62,11 @@ jobs:
       - name: Install elan and the pinned Lean toolchain
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install "$(cat verify/lean/lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Build the Lean oracle
-        run: lake --dir verify/lean build
+        working-directory: verify/lean
+        run: lake build
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
