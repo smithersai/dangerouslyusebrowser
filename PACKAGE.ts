@@ -1,4 +1,7 @@
 import { Smithers as S } from "@smthrs/targets"
+import { Package as smithersPackage } from "./.smithers/PACKAGE.ts"
+
+const factorySources = smithersPackage["factory-sources"]
 
 const node = S.Host.bin("node")
 const npm = S.Host.bin("npm")
@@ -127,11 +130,7 @@ const testFactory = S.Shell.Test({
   data: [
     S.file("//tests/factory.test.mjs"),
     S.file("//.mcp.json"),
-    S.file("//.smithers/WORKSPACE.ts"),
-    S.file("//.smithers/factory.json"),
-    S.file("//.smithers/home.json"),
-    S.file("//.smithers/coding-project.json"),
-    S.glob("//.smithers/wiki/**"),
+    factorySources,
     S.glob("//.github/workflows/**"),
     S.file("//site/llms.txt"),
     S.file("//site/audit.html"),
@@ -153,8 +152,7 @@ const testCliScripts = S.Shell.Test({
     S.file("//scripts/verify-overlay.mjs"),
     S.file("//scripts/verify-factory.mjs"),
     S.file("//scripts/verify-home.mjs"),
-    S.file("//.smithers/factory.json"),
-    S.file("//.smithers/home.json"),
+    factorySources,
     S.file("//site/index.html"),
     S.file("//site/audit-summary.json")
   ],
