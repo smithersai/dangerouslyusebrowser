@@ -71,7 +71,7 @@
         </p>
         <div class="chronicle-stats">
           <div class="chronicle-stat"><strong>7 Epochs</strong><span>Documented milestones</span></div>
-          <div class="chronicle-stat"><strong>14 Commits</strong><span>Verified jj ledger</span></div>
+          <div class="chronicle-stat"><strong>21 Commits</strong><span>Verified jj ledger</span></div>
           <div class="chronicle-stat"><strong>5 Patches</strong><span>Pinned Chromium 157.0.8082.0</span></div>
           <div class="chronicle-stat"><strong>Zero Slop</strong><span>Backed by real build receipts</span></div>
         </div>
@@ -164,7 +164,7 @@
           </div>
           <h2>Launch Evidence, Prebuilds, Fuzzing, and Docs Site</h2>
           <p>All three reproducible launch demos passed against the packaged 390 MiB Linux x86-64 bundle with SHA-256 checksums, fresh-install verification, prebuilt N-API binaries for macOS arm64 and Linux x64, 4 fuzz suites, and the public site at dangerouslyusebrowser.smithers.sh.</p>
-          <div class="epoch-commits"><div class="commit-pill"><span class="sha">b138b7df</span><span class="cdate">2026-11-24</span><span class="ctitle">feat(release): add dub install auto-downloader, prebuilt N-API binaries, fuzz tests, demo video, and docs site</span></div><div class="commit-pill"><span class="sha">06d7c3cc</span><span class="cdate">2026-11-23</span><span class="ctitle">feat(launch): add reproducible demos, launch evidence bundle, and verified README</span></div><div class="commit-pill"><span class="sha">2030aa8b</span><span class="cdate">2026-09-30</span><span class="ctitle">spec: record Dub fork contract, native architecture and release gates</span></div></div>
+          <div class="epoch-commits"><div class="commit-pill"><span class="sha">afcf462a</span><span class="cdate">2026-11-30</span><span class="ctitle">docs(install): clarify v0.1.0-alpha.1 release assets and dub install checksum requirements</span></div><div class="commit-pill"><span class="sha">b138b7df</span><span class="cdate">2026-11-24</span><span class="ctitle">feat(release): add dub install auto-downloader, prebuilt N-API binaries, fuzz tests, demo video, and docs site</span></div><div class="commit-pill"><span class="sha">06d7c3cc</span><span class="cdate">2026-11-23</span><span class="ctitle">feat(launch): add reproducible demos, launch evidence bundle, and verified README</span></div><div class="commit-pill"><span class="sha">2030aa8b</span><span class="cdate">2026-09-30</span><span class="ctitle">spec: record Dub fork contract, native architecture and release gates</span></div></div>
           <div class="artifact-row"><code class="artifact-chip">docs/evidence/2026-11-23/README.md</code><code class="artifact-chip">docs/evidence/2026-11-23/demos-receipt.json</code><code class="artifact-chip">demos/run-demos.mjs</code><code class="artifact-chip">tests/fuzz.test.mjs</code></div>
         </div>
       </article>
@@ -200,7 +200,7 @@
           </div>
           <h2>The Smithers Cloud Factory Switchover</h2>
           <p>Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed by the shared build.smithers.sh object store, single-use one-time sandbox auth tokens, strict untrusted-vs-trusted cache isolation, Lighthouse-style Uphill backpressure, personalized Maintainer/Contributor/Viewer views, Obsidian wiki, and automated release and docs pipelines.</p>
-          <div class="epoch-commits"><div class="commit-pill"><span class="sha">edd58a7e</span><span class="cdate">2026-11-27</span><span class="ctitle">fix(ci): run Uphill via wevm/uphill@main and npx uphill@0.0.11</span></div><div class="commit-pill"><span class="sha">a60429a1</span><span class="cdate">2026-11-27</span><span class="ctitle">feat(factory): switch Dub onto Smithers Cloud factory, Lighthouse backpressure, one-time sandbox auth, wiki, and Mythical History</span></div><div class="commit-pill"><span class="sha">d84fad3e</span><span class="cdate">2026-11-26</span><span class="ctitle">feat(milestone-4): add Chromium push events, Smithers QuickJS code mode, Jev, BYO agent triggers, and TS plugins</span></div></div>
+          <div class="epoch-commits"><div class="commit-pill"><span class="sha">48e9a51e</span><span class="cdate">2026-12-05</span><span class="ctitle">chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary</span></div><div class="commit-pill"><span class="sha">b59a3b19</span><span class="cdate">2026-12-05</span><span class="ctitle">fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron</span></div><div class="commit-pill"><span class="sha">94d875ea</span><span class="cdate">2026-12-05</span><span class="ctitle">chore(factory): add Smithers Cloud gardening workflow and v1 triggers</span></div><div class="commit-pill"><span class="sha">b7cbf33f</span><span class="cdate">2026-12-05</span><span class="ctitle">chore(dub): fix dual-stage net callbacks, QuickJS raised errors &amp; realm leaks, sync scripts/docs/Uphill &amp; add tests</span></div></div>
           <div class="artifact-row"><code class="artifact-chip">.smithers/WORKSPACE.ts</code><code class="artifact-chip">.smithers/FACTORY.ts</code><code class="artifact-chip">.smithers/home.json</code><code class="artifact-chip">.agents/uphill/uphill.yaml</code><code class="artifact-chip">src/auth.ts</code><code class="artifact-chip">site/audit.html</code></div>
         </div>
       </article>
@@ -211,7 +211,14 @@
         <table class="ledger-table">
           <thead><tr><th>Commit</th><th>Date</th><th>Description</th></tr></thead>
           <tbody>
-            <tr><td><code>edd58a7e</code></td><td>2026-11-27</td><td>fix(ci): run Uphill via wevm/uphill@main and npx uphill@0.0.11</td></tr>
+            <tr><td><code>d73f7e72</code></td><td>2026-12-05</td><td>chore(quality): add Lean 4 proofs, benchmarks, 500+ adversarial fuzz tests, and failOpen fix</td></tr>
+<tr><td><code>48e9a51e</code></td><td>2026-12-05</td><td>chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary</td></tr>
+<tr><td><code>b59a3b19</code></td><td>2026-12-05</td><td>fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron</td></tr>
+<tr><td><code>94d875ea</code></td><td>2026-12-05</td><td>chore(factory): add Smithers Cloud gardening workflow and v1 triggers</td></tr>
+<tr><td><code>b7cbf33f</code></td><td>2026-12-05</td><td>chore(dub): fix dual-stage net callbacks, QuickJS raised errors &amp; realm leaks, sync scripts/docs/Uphill &amp; add tests</td></tr>
+<tr><td><code>afcf462a</code></td><td>2026-11-30</td><td>docs(install): clarify v0.1.0-alpha.1 release assets and dub install checksum requirements</td></tr>
+<tr><td><code>7047e9f0</code></td><td>2026-11-27</td><td>feat(factory): harden MCP batch gate, elevate Uphill to 99/100, and polish Factory UI + Docs</td></tr>
+<tr><td><code>edd58a7e</code></td><td>2026-11-27</td><td>fix(ci): run Uphill via wevm/uphill@main and npx uphill@0.0.11</td></tr>
 <tr><td><code>a60429a1</code></td><td>2026-11-27</td><td>feat(factory): switch Dub onto Smithers Cloud factory, Lighthouse backpressure, one-time sandbox auth, wiki, and Mythical History</td></tr>
 <tr><td><code>d84fad3e</code></td><td>2026-11-26</td><td>feat(milestone-4): add Chromium push events, Smithers QuickJS code mode, Jev, BYO agent triggers, and TS plugins</td></tr>
 <tr><td><code>b138b7df</code></td><td>2026-11-24</td><td>feat(release): add dub install auto-downloader, prebuilt N-API binaries, fuzz tests, demo video, and docs site</td></tr>

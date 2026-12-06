@@ -58,6 +58,7 @@ Rejecting process-wide virtual time, Dub patched V8 and Blink with per-tab isola
 All three reproducible launch demos passed against the packaged 390 MiB Linux x86-64 bundle with SHA-256 checksums, fresh-install verification, prebuilt N-API binaries for macOS arm64 and Linux x64, 4 fuzz suites, and the public site at dangerouslyusebrowser.smithers.sh.
 
 **Verified commits:**
+- `afcf462a` (2026-11-30) docs(install): clarify v0.1.0-alpha.1 release assets and dub install checksum requirements
 - `b138b7df` (2026-11-24) feat(release): add dub install auto-downloader, prebuilt N-API binaries, fuzz tests, demo video, and docs site
 - `06d7c3cc` (2026-11-23) feat(launch): add reproducible demos, launch evidence bundle, and verified README
 - `2030aa8b` (2026-09-30) spec: record Dub fork contract, native architecture and release gates
@@ -82,9 +83,10 @@ Chromium gained a live AF_UNIX push event stream (dub_events) feeding a full Smi
 Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed by the shared build.smithers.sh object store, single-use one-time sandbox auth tokens, strict untrusted-vs-trusted cache isolation, Lighthouse-style Uphill backpressure, personalized Maintainer/Contributor/Viewer views, Obsidian wiki, and automated release and docs pipelines.
 
 **Verified commits:**
-- `edd58a7e` (2026-11-27) fix(ci): run Uphill via wevm/uphill@main and npx uphill@0.0.11
-- `a60429a1` (2026-11-27) feat(factory): switch Dub onto Smithers Cloud factory, Lighthouse backpressure, one-time sandbox auth, wiki, and Mythical History
-- `d84fad3e` (2026-11-26) feat(milestone-4): add Chromium push events, Smithers QuickJS code mode, Jev, BYO agent triggers, and TS plugins
+- `48e9a51e` (2026-12-05) chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary
+- `b59a3b19` (2026-12-05) fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron
+- `94d875ea` (2026-12-05) chore(factory): add Smithers Cloud gardening workflow and v1 triggers
+- `b7cbf33f` (2026-12-05) chore(dub): fix dual-stage net callbacks, QuickJS raised errors & realm leaks, sync scripts/docs/Uphill & add tests
 
 **Key artifacts:** `.smithers/WORKSPACE.ts`, `.smithers/FACTORY.ts`, `.smithers/home.json`, `.agents/uphill/uphill.yaml`, `src/auth.ts`, `site/audit.html`
 
@@ -92,6 +94,13 @@ Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed 
 
 | Commit | Date | Description |
 | --- | --- | --- |
+| `d73f7e72` | 2026-12-05 | chore(quality): add Lean 4 proofs, benchmarks, 500+ adversarial fuzz tests, and failOpen fix |
+| `48e9a51e` | 2026-12-05 | chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary |
+| `b59a3b19` | 2026-12-05 | fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron |
+| `94d875ea` | 2026-12-05 | chore(factory): add Smithers Cloud gardening workflow and v1 triggers |
+| `b7cbf33f` | 2026-12-05 | chore(dub): fix dual-stage net callbacks, QuickJS raised errors & realm leaks, sync scripts/docs/Uphill & add tests |
+| `afcf462a` | 2026-11-30 | docs(install): clarify v0.1.0-alpha.1 release assets and dub install checksum requirements |
+| `7047e9f0` | 2026-11-27 | feat(factory): harden MCP batch gate, elevate Uphill to 99/100, and polish Factory UI + Docs |
 | `edd58a7e` | 2026-11-27 | fix(ci): run Uphill via wevm/uphill@main and npx uphill@0.0.11 |
 | `a60429a1` | 2026-11-27 | feat(factory): switch Dub onto Smithers Cloud factory, Lighthouse backpressure, one-time sandbox auth, wiki, and Mythical History |
 | `d84fad3e` | 2026-11-26 | feat(milestone-4): add Chromium push events, Smithers QuickJS code mode, Jev, BYO agent triggers, and TS plugins |

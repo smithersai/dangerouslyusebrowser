@@ -22,9 +22,11 @@ We actively welcome and encourage non-maintainers to run tests, Uphill audits, a
 | Skip quality gates or merge to `main` | Human maintainer only | Blocked |
 | Trigger npm release and docs publish | Automatic on merge to `main` | Blocked |
 
-## Lighthouse-style backpressure (`.agents/uphill/`)
+## Lighthouse-style backpressure, formal proofs, and fuzzing
 
-Instead of opaque CI logs, Dub runs Uphill across five scored categories (`bridge-safety`, `typescript-quality`, `mcp-security`, `testing-and-fuzz`, `docs-and-footprint`), rendering a Google Lighthouse-style visual audit report (`site/audit.html` and `.uphill/report.html`) with 0-100 circular gauges, missed targets, baseline diffs, and opportunities ranked by score impact.
+- **Uphill backpressure (`.agents/uphill/`):** Instead of opaque CI logs, Dub runs Uphill across five scored categories (`bridge-safety`, `typescript-quality`, `mcp-security`, `testing-and-fuzz`, `docs-and-footprint`), rendering a Google Lighthouse-style visual audit report (`site/audit.html` and `.uphill/report.html`) with 0-100 circular gauges, missed targets, baseline diffs, and opportunities ranked by score impact.
+- **Lean 4 formal verification (`formal/DubFormal.lean`):** 18 machine-checked Lean 4.32.0 theorems (`lake --dir formal build`, `-DwarningAsError=true`, zero `sorry`, zero custom axioms) proving `failOpen: false` monotonicity, `stage: 'both'` routing and payload preservation, HTTP URL/Origin confinement, and untrusted MCP tool/scope isolation.
+- **Adversarial fuzzing & benchmarks (`tests/fuzz.test.mjs`, `bench/run.ts`):** `npm run test:fuzz` runs 500+ seeded adversarial trials across QuickJS realms, URL/Origin checks, `failOpen` network hooks, N-API framing, one-time auth replay, and hardened MCP JSON-RPC batch gating; `npm run bench` measures latency percentiles on hot paths.
 
 ## Personalized Factory UI (`.smithers/home.json`)
 

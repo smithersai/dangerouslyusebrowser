@@ -164,7 +164,15 @@
 </tr>
 <tr>
 <td><code>tests/</code></td>
-<td>Unit, fuzz, auth, plugin, and compiled-fork <code>tests/browser/</code> acceptance suites</td>
+<td>Unit, 500+ trial adversarial fuzz (<code>fuzz.test.mjs</code>), auth, plugin, and compiled-fork <code>tests/browser/</code> acceptance suites</td>
+</tr>
+<tr>
+<td><code>formal/</code></td>
+<td>18 machine-checked Lean 4.32.0 proofs (<code>DubFormal.lean</code>) covering <code>failOpen</code>, <code>stage: 'both'</code>, HTTP URL/Origin confinement, and MCP scope isolation</td>
+</tr>
+<tr>
+<td><code>bench/</code></td>
+<td>Warmup + latency percentile microbenchmarks (<code>run.ts</code>) for QuickJS dispatch, network handler routing, and MCP JSON-RPC framing</td>
 </tr>
 <tr>
 <td><code>.smithers/</code></td>
@@ -179,6 +187,8 @@
 <td>Public docs, personalized factory UI, live audit report, wiki, and <code>llms.txt</code></td>
 </tr>
 </tbody></table></div>
+<h2>Role in the Smithers stack</h2>
+<p>Dub runs standalone via <code>dub</code> CLI / <code>incur</code> MCP and composes directly with <strong><a href="https://smithers.sh" target="_blank" rel="noopener">Smithers</a></strong> (<code>smithersai/smithers</code>) workflows. Its QuickJS code mode and Jev evaluators build on <code>@smthrs/harness</code>, <code>@smthrs/model</code>, and Effect v4, while <code>dub serve /mcp</code> exposes Chromium's native seams to agents alongside sibling runtime primitives <a href="https://github.com/smithersai/zmux" target="_blank" rel="noopener"><code>zmux</code></a> and <a href="https://github.com/smithersai/claude-p" target="_blank" rel="noopener"><code>claude-p</code></a>.</p>
 <h2>Evidence rule</h2>
 <p>Dub separates bridge-fixture tests from compiled-fork browser proofs. Transport fixtures validate N-API framing, deadlines, MCP schemas, auth, and QuickJS runtimes, never Chromium behavior. Compiled-fork browser behavior is verified by <code>DUB_BROWSER=/path/to/chrome npm run test:browser</code> and archived under <code>docs/evidence/2026-11-23/README.md</code>.</p>
 <h2>Related pages</h2>
@@ -579,8 +589,12 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <td>Blocked</td>
 </tr>
 </tbody></table></div>
-<h2>Lighthouse-style backpressure (<code>.agents/uphill/</code>)</h2>
-<p>Instead of opaque CI logs, Dub runs Uphill across five scored categories (<code>bridge-safety</code>, <code>typescript-quality</code>, <code>mcp-security</code>, <code>testing-and-fuzz</code>, <code>docs-and-footprint</code>), rendering a Google Lighthouse-style visual audit report (<code>site/audit.html</code> and <code>.uphill/report.html</code>) with 0-100 circular gauges, missed targets, baseline diffs, and opportunities ranked by score impact.</p>
+<h2>Lighthouse-style backpressure, formal proofs, and fuzzing</h2>
+<ul>
+<li><strong>Uphill backpressure (<code>.agents/uphill/</code>):</strong> Instead of opaque CI logs, Dub runs Uphill across five scored categories (<code>bridge-safety</code>, <code>typescript-quality</code>, <code>mcp-security</code>, <code>testing-and-fuzz</code>, <code>docs-and-footprint</code>), rendering a Google Lighthouse-style visual audit report (<code>site/audit.html</code> and <code>.uphill/report.html</code>) with 0-100 circular gauges, missed targets, baseline diffs, and opportunities ranked by score impact.</li>
+<li><strong>Lean 4 formal verification (<code>formal/DubFormal.lean</code>):</strong> 18 machine-checked Lean 4.32.0 theorems (<code>lake --dir formal build</code>, <code>-DwarningAsError=true</code>, zero <code>sorry</code>, zero custom axioms) proving <code>failOpen: false</code> monotonicity, <code>stage: 'both'</code> routing and payload preservation, HTTP URL/Origin confinement, and untrusted MCP tool/scope isolation.</li>
+<li><strong>Adversarial fuzzing &amp; benchmarks (<code>tests/fuzz.test.mjs</code>, <code>bench/run.ts</code>):</strong> <code>npm run test:fuzz</code> runs 500+ seeded adversarial trials across QuickJS realms, URL/Origin checks, <code>failOpen</code> network hooks, N-API framing, one-time auth replay, and hardened MCP JSON-RPC batch gating; <code>npm run bench</code> measures latency percentiles on hot paths.</li>
+</ul>
 <h2>Personalized Factory UI (<code>.smithers/home.json</code>)</h2>
 <p>The Smithers Cloud homepage adapts automatically to who opens the repository:</p>
 <ul>
@@ -658,6 +672,7 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <p>All three reproducible launch demos passed against the packaged 390 MiB Linux x86-64 bundle with SHA-256 checksums, fresh-install verification, prebuilt N-API binaries for macOS arm64 and Linux x64, 4 fuzz suites, and the public site at dangerouslyusebrowser.smithers.sh.</p>
 <p><strong>Verified commits:</strong></p>
 <ul>
+<li><code>afcf462a</code> (2026-11-30) docs(install): clarify v0.1.0-alpha.1 release assets and dub install checksum requirements</li>
 <li><code>b138b7df</code> (2026-11-24) feat(release): add dub install auto-downloader, prebuilt N-API binaries, fuzz tests, demo video, and docs site</li>
 <li><code>06d7c3cc</code> (2026-11-23) feat(launch): add reproducible demos, launch evidence bundle, and verified README</li>
 <li><code>2030aa8b</code> (2026-09-30) spec: record Dub fork contract, native architecture and release gates</li>
@@ -676,9 +691,10 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <p>Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed by the shared build.smithers.sh object store, single-use one-time sandbox auth tokens, strict untrusted-vs-trusted cache isolation, Lighthouse-style Uphill backpressure, personalized Maintainer/Contributor/Viewer views, Obsidian wiki, and automated release and docs pipelines.</p>
 <p><strong>Verified commits:</strong></p>
 <ul>
-<li><code>edd58a7e</code> (2026-11-27) fix(ci): run Uphill via wevm/uphill@main and npx uphill@0.0.11</li>
-<li><code>a60429a1</code> (2026-11-27) feat(factory): switch Dub onto Smithers Cloud factory, Lighthouse backpressure, one-time sandbox auth, wiki, and Mythical History</li>
-<li><code>d84fad3e</code> (2026-11-26) feat(milestone-4): add Chromium push events, Smithers QuickJS code mode, Jev, BYO agent triggers, and TS plugins</li>
+<li><code>48e9a51e</code> (2026-12-05) chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary</li>
+<li><code>b59a3b19</code> (2026-12-05) fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron</li>
+<li><code>94d875ea</code> (2026-12-05) chore(factory): add Smithers Cloud gardening workflow and v1 triggers</li>
+<li><code>b7cbf33f</code> (2026-12-05) chore(dub): fix dual-stage net callbacks, QuickJS raised errors &amp; realm leaks, sync scripts/docs/Uphill &amp; add tests</li>
 </ul>
 <p><strong>Key artifacts:</strong> <code>.smithers/WORKSPACE.ts</code>, <code>.smithers/FACTORY.ts</code>, <code>.smithers/home.json</code>, <code>.agents/uphill/uphill.yaml</code>, <code>src/auth.ts</code>, <code>site/audit.html</code></p>
 <h2>Verified Commit Ledger (from <code>jj log</code>)</h2>
@@ -687,6 +703,41 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <th>Date</th>
 <th>Description</th>
 </tr></thead><tbody>
+<tr>
+<td><code>d73f7e72</code></td>
+<td>2026-12-05</td>
+<td>chore(quality): add Lean 4 proofs, benchmarks, 500+ adversarial fuzz tests, and failOpen fix</td>
+</tr>
+<tr>
+<td><code>48e9a51e</code></td>
+<td>2026-12-05</td>
+<td>chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary</td>
+</tr>
+<tr>
+<td><code>b59a3b19</code></td>
+<td>2026-12-05</td>
+<td>fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron</td>
+</tr>
+<tr>
+<td><code>94d875ea</code></td>
+<td>2026-12-05</td>
+<td>chore(factory): add Smithers Cloud gardening workflow and v1 triggers</td>
+</tr>
+<tr>
+<td><code>b7cbf33f</code></td>
+<td>2026-12-05</td>
+<td>chore(dub): fix dual-stage net callbacks, QuickJS raised errors &amp; realm leaks, sync scripts/docs/Uphill &amp; add tests</td>
+</tr>
+<tr>
+<td><code>afcf462a</code></td>
+<td>2026-11-30</td>
+<td>docs(install): clarify v0.1.0-alpha.1 release assets and dub install checksum requirements</td>
+</tr>
+<tr>
+<td><code>7047e9f0</code></td>
+<td>2026-11-27</td>
+<td>feat(factory): harden MCP batch gate, elevate Uphill to 99/100, and polish Factory UI + Docs</td>
+</tr>
 <tr>
 <td><code>edd58a7e</code></td>
 <td>2026-11-27</td>

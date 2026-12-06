@@ -10,11 +10,11 @@ Follow docs/first-build.md for startup/shutdown, selected-profile ownership and 
 
 Use a separate persistent profile by default. Explicit profile paths may select a user's real profile; never copy, extract, or inspect credentials as part of development. Keep the default MCP listener on loopback and require a token for other hosts. Avoid private infrastructure details in committed files.
 
-Run npm run build:native, npm run typecheck, npm test, and the opt-in real-browser suite with DUB_BROWSER set before claiming release readiness. Track unfinished work in the private launch issue recorded in .local/launch-issue-url (do not publish private launch context).
+Run `npm run build:native`, `npm run typecheck`, `npm test`, `npm run test:fuzz` (500+ adversarial trials), `npm run bench -- --smoke`, `lake --dir formal build` (18 Lean 4.32.0 theorems, zero `sorry`), and the opt-in real-browser suite with `DUB_BROWSER` set before claiming release readiness. Track unfinished work in the private launch issue recorded in `.local/launch-issue-url` (do not publish private launch context).
 
 ## Smithers Cloud Coding Factory
 
-Dub is built publicly on Smithers Cloud (`https://smithers.sh/smithersai/dangerouslyusebrowser`), mirrored to GitHub (`smithersai/dangerouslyusebrowser`), and documented at `https://dangerouslyusebrowser.smithers.sh`.
+Dub is the native Chromium browser-automation primitive in the Smithers ecosystem (`https://smithers.sh`), built on `@smthrs/harness`, `@smthrs/model`, Effect v4, and `incur` MCP alongside `zmux` and `claude-p`. It is built publicly on Smithers Cloud (`https://smithers.sh/smithersai/dangerouslyusebrowser`), mirrored to GitHub (`smithersai/dangerouslyusebrowser`), and documented at `https://dangerouslyusebrowser.smithers.sh`.
 
 - **Smithers Cloud MCP:** Agents developing Dub should connect to `https://smithers.sh/api/mcp` (configured in `.mcp.json`) to create and manage artifacts, TODOs, issues, PRs, stacks of changesets, flows, and wiki updates. Person-only actions (merging, final triage, committing TODOs, secrets) remain restricted to human maintainers (`roninjin10`).
 - **Incremental build graph & shared object store:** Run `npm run ci` (`smthrs ci //...`) to execute incremental targets backed by the shared Smithers Cloud object store (`https://build.smithers.sh`). Untrusted/non-maintainer runs are encouraged and receive read-only cache access at most (`SMITHERS_CACHE_READ_TOKEN`), never write access (`SMITHERS_CACHE_WRITE_TOKEN`) or gate bypasses.

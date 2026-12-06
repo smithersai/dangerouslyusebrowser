@@ -33,10 +33,16 @@ Stock automation protocols sit outside the browser engine's privileged seams. Du
 | `native/` | C++20 C ABI and N-API v8 bridge (`dub.h`, `dub.cc`, `addon.cc`) |
 | `chromium/` | Pinned Chromium `157.0.8082.0` (`revision.json`), 21 overlay files, 5 unified patches |
 | `src/` | TypeScript SDK, incur CLI/MCP commands, `TokenAuthority`, HTTP boundary, and `DubRuntime` |
-| `tests/` | Unit, fuzz, auth, plugin, and compiled-fork `tests/browser/` acceptance suites |
+| `tests/` | Unit, 500+ trial adversarial fuzz (`fuzz.test.mjs`), auth, plugin, and compiled-fork `tests/browser/` acceptance suites |
+| `formal/` | 18 machine-checked Lean 4.32.0 proofs (`DubFormal.lean`) covering `failOpen`, `stage: 'both'`, HTTP URL/Origin confinement, and MCP scope isolation |
+| `bench/` | Warmup + latency percentile microbenchmarks (`run.ts`) for QuickJS dispatch, network handler routing, and MCP JSON-RPC framing |
 | `.smithers/` | Smithers Cloud factory (`FACTORY.ts`, `WORKSPACE.ts`, `home.json`, flows, and this wiki) |
 | `.agents/uphill/` | Lighthouse-style backpressure audit metrics and baselines |
 | `site/` | Public docs, personalized factory UI, live audit report, wiki, and `llms.txt` |
+
+## Role in the Smithers stack
+
+Dub runs standalone via `dub` CLI / `incur` MCP and composes directly with **[Smithers](https://smithers.sh)** (`smithersai/smithers`) workflows. Its QuickJS code mode and Jev evaluators build on `@smthrs/harness`, `@smthrs/model`, and Effect v4, while `dub serve /mcp` exposes Chromium's native seams to agents alongside sibling runtime primitives [`zmux`](https://github.com/smithersai/zmux) and [`claude-p`](https://github.com/smithersai/claude-p).
 
 ## Evidence rule
 
