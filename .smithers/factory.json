@@ -1,5 +1,38 @@
 {
+  "apiVersion": 1,
   "summary": "Dub Chromium 157 fork: incremental N-API CI, Lighthouse backpressure, one-time sandbox auth, and public wiki.",
+  "contributes": {
+    "triggers": [
+      {
+        "on": "cron",
+        "flow": "gardening",
+        "cron": "40 8 * * *",
+        "timezone": "America/Los_Angeles",
+        "overlap": "skip",
+        "catchUp": "none",
+        "title": "Daily repository gardening"
+      },
+      {
+        "on": "manual",
+        "flow": "gardening",
+        "title": "Run daily repository gardening"
+      },
+      {
+        "on": "cron",
+        "flow": "uphill",
+        "cron": "0 14 * * 1",
+        "timezone": "America/Los_Angeles",
+        "overlap": "skip",
+        "catchUp": "none",
+        "title": "Weekly Uphill Lighthouse backpressure audit"
+      },
+      {
+        "on": "manual",
+        "flow": "uphill",
+        "title": "Run Uphill Lighthouse backpressure audit"
+      }
+    ]
+  },
   "flows": [
     {
       "id": "uphill",
@@ -338,6 +371,20 @@
         "tokens": 24000,
         "milliseconds": 300000
       }
+    },
+    {
+      "id": "gardening",
+      "description": "Daily Dub gardening: verify prompt, typecheck, build, tests, factory/home checks, smthrs ci //..., and Uphill metrics.",
+      "summary": "Daily Dub gardening: verify prompt, typecheck, build, tests, factory/home checks, smthrs ci //..., and Uphill metrics.",
+      "featured": true,
+      "kind": "ts",
+      "path": ".smithers/workflows/gardening.ts",
+      "capabilities": [
+        "sandbox:job"
+      ],
+      "model": null,
+      "modelInvocable": true,
+      "flows": []
     }
   ],
   "on": [

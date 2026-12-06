@@ -71,10 +71,17 @@ export const docsPublish = S.Flow({
   summary: "Rebuild and publish docs, public wiki, Mythical History, Lighthouse audit report, and llms.txt."
 })
 
+export const gardening = S.Flow({
+  flow: "gardening",
+  featured: true,
+  summary: "Daily Dub gardening: verify prompt, typecheck, build, tests, factory/home checks, smthrs ci //..., and Uphill metrics."
+})
+
 export const factory = S.Factory({
   summary: "Dub Chromium 157 fork: incremental N-API CI, Lighthouse backpressure, one-time sandbox auth, and public wiki.",
   flows: [
     uphill,
+    gardening,
     review,
     prTriage,
     issueRepro,
