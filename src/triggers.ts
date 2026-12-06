@@ -69,6 +69,7 @@ type DirectCallbackHandler = {
   kind: string;
   stage?: 'request' | 'response' | 'both';
   match?: string;
+  failOpen?: boolean;
   pluginId?: string;
   networkRuleId?: string;
   handler: (payload: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -228,6 +229,7 @@ export class TriggerEngine {
       kind: opts.kind,
       stage: opts.stage,
       match: opts.match,
+      failOpen: opts.failOpen ?? true,
       pluginId: opts.pluginId,
       networkRuleId,
       handler: opts.handler,
@@ -384,7 +386,7 @@ export class TriggerEngine {
       } catch (err) {
         const fallback = msg.kind === 'page.exposed'
           ? { error: err instanceof Error ? err.message : String(err) }
-          : { action: 'continue' };
+          : { action: cb.failOpen === false ? 'block' : 'continue' };
         await this.browser.respondCallback(msg.callbackId, fallback).catch(() => {});
       }
       return true;

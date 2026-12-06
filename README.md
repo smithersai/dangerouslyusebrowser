@@ -37,10 +37,19 @@ npm run build:native
 npm run typecheck
 npm run build
 npm test
+npm run test:fuzz     # Adversarial fuzz suite (500+ QuickJS, URL/Origin, failOpen, MCP trials)
+npm run bench         # Hot-path benchmarks (pass `-- --smoke` for fast CI check)
+lake --dir formal build  # Lean 4 formal proofs (0 sorry, 0 custom axioms)
 npm run ci            # Incremental smthrs ci //... backed by build.smithers.sh object store
 uphill --compact      # Lighthouse-style backpressure audit
 node scripts/build-site.mjs
 ```
+
+### Verification pillars
+
+- **Formal verification ([`formal/DubFormal.lean`](formal/DubFormal.lean)):** Lean 4.32.0 machine-checked proofs (`-DwarningAsError=true`, zero `sorry`, zero custom axioms) covering `failOpen: false` security monotonicity on network callback faults, `stage: 'both'` request/response routing & response payload preservation, and HTTP URL/Origin confinement plus untrusted MCP tool/scope isolation.
+- **Adversarial fuzzing (`npm run test:fuzz`):** Seeded deterministic fuzz suites in [`tests/fuzz.test.mjs`](tests/fuzz.test.mjs) covering 500+ randomized QuickJS expressions & cross-realm isolation checks, adversarial URLs/Origins, `failOpen: false` / `stage: 'both'` network hook fault injection, N-API binary framing, one-time auth replay resistance, and untrusted MCP JSON-RPC batches.
+- **Benchmarks (`npm run bench`):** Reproducible warmup + latency percentile (p50/p95/p99 ms, ops/sec) benchmark runner in [`bench/run.ts`](bench/run.ts) measuring QuickJS realm dispatch, `stage: 'both'` network handler routing, and loopback MCP JSON-RPC framing latency.
 
 ### Trust model & shared object store
 

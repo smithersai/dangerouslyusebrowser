@@ -38,7 +38,7 @@ jobs:
       - name: Run incremental Smithers CI graph (read-only object store)
         run: ./node_modules/.bin/smthrs ci //... --ui plain
       - name: Verify native build, typecheck, and unit/fuzz/auth tests
-        run: npm run build:native && npm run typecheck && npm run build && npm test
+        run: npm run build:native && npm run typecheck && npm run build && npm test && npm run bench -- --smoke
       - name: Summarize trust posture
         run: |
           {
@@ -74,6 +74,6 @@ jobs:
       - name: Run incremental Smithers CI graph (trusted read+write object store)
         run: ./node_modules/.bin/smthrs ci //... --ui plain
       - name: Verify native build, typecheck, and unit/fuzz/auth tests
-        run: npm run build:native && npm run typecheck && npm run build && npm test
+        run: npm run build:native && npm run typecheck && npm run build && npm test && npm run bench -- --smoke
       - name: Verify package tarball contents
         run: npm pack --dry-run

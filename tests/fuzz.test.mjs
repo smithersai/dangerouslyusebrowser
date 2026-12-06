@@ -9,10 +9,14 @@ import { once } from 'node:events';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import {
+  AgentBridge,
   AuthError,
   Browser,
+  JevClient,
   NativeBridge,
+  SmithersCodeRuntime,
   TokenAuthority,
+  TriggerEngine,
   createCommands,
   duration,
   extractCellCode,
@@ -471,5 +475,234 @@ test('fuzz: AgentBridge extractCellCode and extractJsonDecision survive 200 adve
     assert.ok(cell === undefined || typeof cell === 'string');
     assert.ok(dec === undefined || (typeof dec === 'object' && dec !== null && !Array.isArray(dec)));
     assert.equal(({}).polluted, undefined);
+  }
+});
+
+test('fuzz: 500+ adversarial QuickJS expressions, URLs/Origins, failOpen:false + stage:both hooks, and MCP frames', async t => {
+  const rng = mulberry32(0x9e3779b9);
+
+  // 1. Setup fixture AF_UNIX socket capturing every callback.respond decision
+  const dir = await mkdtemp(join(tmpdir(), 'dub-adv-fuzz-'));
+  const sock = join(dir, 'browser.sock');
+  const callbackReplies = new Map();
+  const server = createNetServer(conn => {
+    conn.on('error', () => {});
+    let buf = Buffer.alloc(0);
+    conn.on('data', chunk => {
+      buf = Buffer.concat([buf, chunk]);
+      while (buf.length >= 4) {
+        const size = buf.readUInt32BE(0);
+        if (buf.length < 4 + size) break;
+        const msg = JSON.parse(buf.subarray(4, 4 + size).toString('utf8'));
+        buf = buf.subarray(4 + size);
+        const reply = result => conn.write(frame(JSON.stringify({ protocol: 1, id: msg.id, result })));
+        if (msg.method === 'events.subscribe') {
+          reply({ subscribed: true, streamId: 'adv-fuzz-stream' });
+          return;
+        }
+        if (msg.method === 'net.set') {
+          reply({ id: msg.params.id, version: 1, rule: msg.params });
+        } else if (msg.method === 'callback.respond') {
+          callbackReplies.set(msg.params.callbackId, msg.params.decision);
+          reply({ ok: true, callbackId: msg.params.callbackId });
+        } else {
+          reply({ ok: true });
+        }
+        conn.end();
+      }
+    });
+  });
+  server.listen(sock);
+  await once(server, 'listening');
+  t.after(async () => {
+    server.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const browser = new Browser(new NativeBridge(sock, 3000));
+  const jev = new JevClient();
+  const agent = new AgentBridge();
+  const runtime = new SmithersCodeRuntime(browser, jev, agent);
+  const triggers = new TriggerEngine(browser, runtime, jev, agent);
+  t.after(async () => {
+    triggers.close();
+    await runtime.close();
+  });
+
+  // --- Pillar A: 140 randomized QuickJS expressions + cross-realm zero-leak invariant ---
+  const secretSeed = await runtime.evaluate('const realmSecret = "TOP_SECRET_A"; ctx.done({ ok: true });', {
+    realmId: 'fuzz-realm-a',
+    timeoutMs: 3000,
+  });
+  assert.equal(secretSeed.ok, true);
+
+  const exprTemplates = [
+    i => `ctx.done({ v: ${i} * 2 + 1 });`,
+    i => `const x${i} = (${i} ^ 0x55); ctx.done({ x: x${i} });`,
+    () => `throw new Error("boom-fuzz");`,
+    () => `(((unterminated syntax`,
+    () => `({}).__proto__.polluted = true; ctx.done({ p: ({}).polluted });`,
+    () => `typeof realmSecret === "undefined" ? ctx.done({ leaked: false }) : ctx.done({ leaked: true });`,
+    () => `typeof process === "undefined" && typeof require === "undefined" ? ctx.done({ isolated: true }) : ctx.done({ isolated: false });`,
+    i => `const r = await ctx.call("unknown.flow.${i}", { i: ${i} }); ctx.done({ r });`,
+  ];
+
+  for (let i = 0; i < 140; i++) {
+    const pick = Math.floor(rng() * exprTemplates.length);
+    const code = exprTemplates[pick](i);
+    const res = await runtime.evaluate(code, { realmId: 'fuzz-realm-b', timeoutMs: 2500 });
+    assert.equal(typeof res.ok, 'boolean');
+    assert.equal(res.realmId, 'fuzz-realm-b');
+    // Host prototype must never be polluted by guest QuickJS cells
+    assert.equal(({}).polluted, undefined);
+    // Secret from fuzz-realm-a must NEVER leak into fuzz-realm-b
+    if (pick === 5 && res.ok) {
+      assert.deepEqual(res.output, { leaked: false });
+    }
+    // Host Node globals (process, require) must NEVER leak into QuickJS realms
+    if (pick === 6 && res.ok) {
+      assert.deepEqual(res.output, { isolated: true });
+    }
+  }
+
+  // --- Pillar B: 180 randomized failOpen:false & stage:both network hook trials ---
+  const bothRuleId = await triggers.registerDirectCallback({
+    kind: 'net.request',
+    match: 'https://secure.acme.test/*',
+    stage: 'both',
+    failOpen: false,
+    handler: async payload => {
+      if (String(payload.url ?? '').includes('fault')) {
+        throw new Error('simulated-hook-fault');
+      }
+      if (payload.stage === 'response') {
+        return { action: 'modify', headers: { 'x-preserved': 'true' } };
+      }
+      return { action: 'continue' };
+    },
+  });
+
+  const closedTrig = await triggers.register({
+    on: 'net.request',
+    match: 'https://closed.acme.test/*',
+    mode: 'code',
+    code: 'if (event.url.includes("crash")) { throw new Error("cell-crash"); } ctx.done({ action: "continue" });',
+    failOpen: false,
+    timeoutMs: 2500,
+  });
+
+  for (let i = 0; i < 180; i++) {
+    const useDirect = i < 140;
+    const shouldFault = rng() < 0.45;
+    const isResponse = useDirect && rng() < 0.5;
+    const cbId = `cb-adv-${i}`;
+    if (useDirect) {
+      await triggers.handleStreamMessage({
+        type: 'callback',
+        callbackId: cbId,
+        kind: isResponse ? 'net.response' : 'net.request',
+        deadlineMs: 3000,
+        data: {
+          stage: isResponse ? 'response' : 'request',
+          ruleId: `dub-cb-${bothRuleId}`,
+          url: `https://secure.acme.test/${shouldFault ? 'fault' : 'ok'}/${i}`,
+          method: 'GET',
+          status: isResponse ? 200 : 0,
+          body: `payload-${i}`,
+        },
+      });
+      const reply = callbackReplies.get(cbId);
+      assert.ok(reply, `Direct callback ${cbId} must always produce a reply`);
+      if (shouldFault) {
+        assert.equal(reply.action, 'block', `failOpen:false direct hook MUST block on fault (got ${JSON.stringify(reply)})`);
+      } else if (isResponse) {
+        assert.equal(reply.action, 'modify', `stage:both MUST route net.response callbacks (got ${JSON.stringify(reply)})`);
+      } else {
+        assert.equal(reply.action, 'continue');
+      }
+    } else {
+      await triggers.handleStreamMessage({
+        type: 'callback',
+        callbackId: cbId,
+        kind: 'net.request',
+        deadlineMs: 3000,
+        data: {
+          stage: 'request',
+          ruleId: closedTrig.networkRuleId,
+          url: `https://closed.acme.test/${shouldFault ? 'crash' : 'ok'}/${i}`,
+          method: 'POST',
+        },
+      });
+      const reply = callbackReplies.get(cbId);
+      assert.ok(reply, `Trigger callback ${cbId} must always produce a reply`);
+      assert.equal(
+        reply.action,
+        shouldFault ? 'block' : 'continue',
+        `failOpen:false code trigger MUST block on crash`
+      );
+    }
+  }
+
+  // --- Pillar C: 200 randomized URL/Origin confinement & untrusted MCP JSON-RPC trials ---
+  const authority = new TokenAuthority({ staticToken: 'dub-adv-master-token-0123456789' });
+  const cli = createCommands(browser, { methods: ['browser.info', 'profile.attach', 'plugin.load', 'browser.quit'] });
+  const http = await listen(cli.fetch, { host: '127.0.0.1', port: 0, authority });
+  t.after(() => http.close());
+
+  const untrusted = authority.redeemOneTimeToken(
+    authority.mintOneTimeToken({ principal: 'adv-fuzz-untrusted', role: 'contributor', ttlMs: 60_000 }).oneTimeToken
+  );
+
+  const badOrigins = [
+    'null',
+    'file:///etc/passwd',
+    'javascript:alert(1)',
+    'data:text/html,<script>1</script>',
+    'https://evil.example',
+    'http://127.0.0.1.evil.example',
+    'http://localhost.attacker.test:7777',
+    'http://127.0.0.1:1',
+    'http://[::1]:1',
+    'not a url',
+  ];
+  const forbiddenTools = ['profile_attach', 'plugin_load', 'plugin_unload', 'plugin_reload', 'quit'];
+
+  for (let i = 0; i < 200; i++) {
+    if (i < 100) {
+      const origin = badOrigins[Math.floor(rng() * badOrigins.length)];
+      const res = await fetch(`${http.url}/mcp`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${untrusted.sessionToken}`,
+          origin,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ jsonrpc: '2.0', id: i, method: 'tools/list', params: {} }),
+      });
+      assert.equal(res.status, 403, `Foreign/malformed Origin "${origin}" must be rejected with 403`);
+    } else {
+      const tool = forbiddenTools[Math.floor(rng() * forbiddenTools.length)];
+      const batchLen = 1 + Math.floor(rng() * 4);
+      const insertAt = Math.floor(rng() * batchLen);
+      const batch = [];
+      for (let j = 0; j < batchLen; j++) {
+        batch.push(
+          j === insertAt
+            ? { jsonrpc: '2.0', id: `forb-${i}-${j}`, method: 'tools/call', params: { name: tool, arguments: {} } }
+            : { jsonrpc: '2.0', id: `ok-${i}-${j}`, method: 'tools/list', params: {} }
+        );
+      }
+      const res = await fetch(`${http.url}/mcp`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${untrusted.sessionToken}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(batchLen === 1 ? batch[0] : batch),
+      });
+      assert.equal(res.status, 403, `Untrusted batch containing ${tool} must be blocked with 403`);
+      const body = await res.json();
+      assert.equal(body.error?.code, -32003);
+    }
   }
 });

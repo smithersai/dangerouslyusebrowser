@@ -27,3 +27,4 @@ artifacts/
 
 # Uphill generated reports (published via site/ and artifacts)
 .uphill/
+formal/.lake/
