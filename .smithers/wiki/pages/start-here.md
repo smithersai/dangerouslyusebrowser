@@ -34,7 +34,8 @@ Stock automation protocols sit outside the browser engine's privileged seams. Du
 | `chromium/` | Pinned Chromium `157.0.8082.0` (`revision.json`), 21 overlay files, 5 unified patches |
 | `src/` | TypeScript SDK, incur CLI/MCP commands, `TokenAuthority`, HTTP boundary, and `DubRuntime` |
 | `tests/` | Unit, 500+ trial adversarial fuzz (`fuzz.test.mjs`), auth, plugin, and compiled-fork `tests/browser/` acceptance suites |
-| `formal/` | 18 machine-checked Lean 4.32.0 proofs (`DubFormal.lean`) covering `failOpen`, `stage: 'both'`, HTTP URL/Origin confinement, and MCP scope isolation |
+| `verify/` | Lean 4.35.0 proofs (`verify/lean/DubVerify/`), the Lean<->TypeScript differential oracle (`verify/oracle/`), and Z3 SMT-LIB2 proofs with source pins (`verify/smt/`) covering one-time auth, scope attenuation, the untrusted dispatch gate, Host/Origin confinement, native bridge bounds, and callback fault replies |
+| `SAFETY.md` | CI-enforced safety audit of every memory, handle, process, filesystem, token and policy-gate operation in `native/` and `src/` |
 | `bench/` | Warmup + latency percentile microbenchmarks (`run.ts`) for QuickJS dispatch, network handler routing, and MCP JSON-RPC framing |
 | `.smithers/` | Smithers Cloud factory (`FACTORY.ts`, `WORKSPACE.ts`, `home.json`, flows, and this wiki) |
 | `.agents/uphill/` | Lighthouse-style backpressure audit metrics and baselines |

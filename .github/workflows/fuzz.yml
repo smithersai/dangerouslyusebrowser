@@ -1,0 +1,77 @@
+name: Fuzz
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'native/**'
+      - 'tests/**'
+      - 'bench/**'
+      - 'verify/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/fuzz.yml'
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: Differential oracle decisions per seed
+        default: "200000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fuzz-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  adversarial:
+    name: Adversarial & model-based fuzz suites, benchmark parity gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install, build the N-API addon and the SDK
+        run: npm ci && npm run build:native && npm run build
+      - name: Seeded adversarial fuzz suites (zero disagreements tolerated)
+        run: npm run test:fuzz
+      - name: N-API stream lifetime and security regression suites
+        run: node --test tests/native-stream.test.mjs tests/security-regressions.test.mjs tests/launch-socket.test.mjs
+      - name: Benchmarks with zero-tolerance parity gate
+        run: npm run bench -- --smoke
+
+  differential:
+    name: Lean oracle differential (fixed seed + per-run seed)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install elan and the pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the Lean oracle
+        run: lake --dir verify/lean build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies and compile the SDK
+        run: npm ci && npm run build
+      - name: Differential oracle, fixed seed
+        run: node verify/oracle/differential.mjs --iterations "${{ inputs.iterations || '200000' }}"
+      - name: Differential oracle, seed from this run
+        run: node verify/oracle/differential.mjs --iterations "${{ inputs.iterations || '200000' }}" --seed "${{ github.run_id }}"

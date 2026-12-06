@@ -1,0 +1,75 @@
+name: Formal Verification & Safety Audit
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'native/**'
+      - 'verify/**'
+      - 'tests/**'
+      - 'scripts/check-safety-audit.py'
+      - 'scripts/check-lean-hygiene.py'
+      - 'SAFETY.md'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/verify.yml'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  smt-and-audit:
+    name: SMT-LIB2 proofs, source pins & SAFETY.md drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Z3
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends z3
+      - name: Verify source pins, constants and generated proof files (no solver)
+        run: python3 verify/smt/run_smt_suite.py --check
+      - name: Prove every SMT theorem and its hypothesis consistency check
+        run: python3 verify/smt/run_smt_suite.py
+      - name: Prove the SMT guards fail closed
+        run: python3 verify/smt/run_smt_suite.py --self-test
+      - name: SAFETY.md zero-drift audit
+        run: |
+          python3 scripts/check-safety-audit.py --self-test
+          python3 scripts/check-safety-audit.py --stats
+      - name: Lean proof hygiene (no sorry, admit, axiom, native_decide)
+        run: python3 scripts/check-lean-hygiene.py --stats
+
+  lean-and-oracle:
+    name: Lean 4.35.0 proofs & Lean<->TypeScript differential oracle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install elan and the pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build proofs and the oracle executable (warnings are errors)
+        run: lake --dir verify/lean build
+      - name: Axiom audit (standard axioms only)
+        run: python3 scripts/check-lean-hygiene.py --axioms --stats
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies and compile the SDK
+        run: npm ci && npm run build
+      - name: Differential oracle (compiled TypeScript vs compiled Lean model)
+        run: node verify/oracle/differential.mjs --iterations 100000

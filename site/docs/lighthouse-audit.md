@@ -9,9 +9,9 @@ Open the interactive SVG gauge dashboard at [dangerouslyusebrowser.smithers.sh/a
 | Category | Score | Status | Focus |
 | --- | --- | --- | --- |
 | Native Bridge & Seam Safety | **100/100** | Passing | Protect the C++20 N-API bridge, Chromium 157 overlay patches, and public repository hygiene. |
-| TypeScript Quality | **99/100** | Passing | Enforce strict typing, zero compiler suppressions, clean stdout for MCP, and modular functions across src/. |
+| TypeScript Quality | **100/100** | Passing | Enforce strict typing, zero compiler suppressions, clean stdout for MCP, and modular functions across src/. |
 | MCP Security & Trust | **100/100** | Passing | Enforce loopback defaults, timing-safe one-time auth tokens, untrusted execution isolation, and protected factory paths. |
-| Testing & Fuzzing | **95/100** | Passing | Maintain high test-to-source ratio, fuzz boundary coverage, and compiled-fork acceptance suites. |
+| Testing & Fuzzing | **96/100** | Passing | Maintain high test-to-source ratio, fuzz boundary coverage, and compiled-fork acceptance suites. |
 | Docs, Wiki & Footprint | **100/100** | Passing | Keep prebuilt N-API binaries lean, markdown links valid, and public wiki, mythical history, and llms.txt current. |
 
 ## Metric Breakdown
@@ -25,14 +25,14 @@ Open the interactive SVG gauge dashboard at [dangerouslyusebrowser.smithers.sh/a
 | Overlay integrity | 100/100 | `PASS` | `PASS` |
 | No private leaks | 100/100 | `PASS` | `PASS` |
 
-### TypeScript Quality (99/100)
+### TypeScript Quality (100/100)
 
 | Metric | Score | Value | Target |
 | --- | --- | --- | --- |
 | Ts no explicit any | 100/100 | `PASS` | `PASS` |
 | Ts no suppressions | 100/100 | `PASS` | `PASS` |
 | Ts no console log | 100/100 | `PASS` | `PASS` |
-| Ts max fn lines | 96/100 | `79` | `<= 110` |
+| Ts max fn lines | 97/100 | `74` | `<= 110` |
 
 ### MCP Security & Trust (100/100)
 
@@ -43,20 +43,20 @@ Open the interactive SVG gauge dashboard at [dangerouslyusebrowser.smithers.sh/a
 | Protected factory paths | 100/100 | `PASS` | `PASS` |
 | Untrusted cache isolation | 100/100 | `PASS` | `PASS` |
 
-### Testing & Fuzzing (95/100)
+### Testing & Fuzzing (96/100)
 
 | Metric | Score | Value | Target |
 | --- | --- | --- | --- |
-| Test to src ratio | 94/100 | `77` | `>= 55` |
+| Test to src ratio | 96/100 | `89` | `>= 55` |
 | Fuzz tests | 96/100 | `10` | `>= 5` |
-| Unit tests | 98/100 | `52` | `>= 25` |
+| Unit tests | 99/100 | `79` | `>= 25` |
 | Browser acceptance suites | 92/100 | `6` | `>= 5` |
 
 ### Docs, Wiki & Footprint (100/100)
 
 | Metric | Score | Value | Target |
 | --- | --- | --- | --- |
-| Prebuild size | 99/100 | `59300 B` | `<= 160000 B` |
+| Prebuild size | 99/100 | `61100 B` | `<= 160000 B` |
 | Markdown links | 100/100 | `PASS` | `PASS` |
 | Factory knowledge | 100/100 | `PASS` | `PASS` |
 

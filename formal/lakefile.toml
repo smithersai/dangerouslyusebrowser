@@ -1,7 +1,0 @@
-name = "dub_formal"
-version = "0.1.0"
-defaultTargets = ["DubFormal"]
-moreLeanArgs = ["-DwarningAsError=true"]
-
-[[lean_lib]]
-name = "DubFormal"

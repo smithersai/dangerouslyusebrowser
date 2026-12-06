@@ -1,17 +1,22 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import {
+  ALL_SCOPES,
+  MAX_AUDIT_ENTRIES,
+  MAX_OTT_TTL_MS,
+  MAX_SESSION_TTL_MS,
+  attenuateScopes,
+  defaultTrustForRole,
+  mintDecision,
+  ottPrunable,
+  redeemDecision,
+  sessionAccepts,
+  type AuthScope,
+  type MintDecision,
+  type PrincipalRole,
+  type TrustLevel,
+} from './policy.js';
 
-export type PrincipalRole = 'maintainer' | 'contributor' | 'sandbox' | 'agent' | 'viewer';
-export type TrustLevel = 'trusted' | 'untrusted';
-
-export type AuthScope =
-  | 'mcp:read'
-  | 'mcp:write'
-  | 'mcp:admin'
-  | 'auth:mint'
-  | 'cache:read'
-  | 'cache:write'
-  | 'plugin:manage'
-  | 'profile:attach';
+export type { AuthScope, PrincipalRole, TrustLevel } from './policy.js';
 
 export type MintOneTimeTokenOptions = {
   principal: string;
@@ -75,17 +80,22 @@ export class AuthError extends Error {
 }
 
 const DEFAULT_OTT_TTL_MS = 120_000;
-const MAX_OTT_TTL_MS = 15 * 60_000;
 const DEFAULT_SESSION_TTL_MS = 60 * 60_000;
-const MAX_SESSION_TTL_MS = 24 * 60 * 60_000;
-const MAX_AUDIT_ENTRIES = 128;
+
+const MINT_REJECTIONS: Record<Exclude<MintDecision, 'ok'>, (role: string) => string> = {
+  bad_principal: () => 'principal must be a non-empty string up to 128 characters',
+  bad_role: () => 'role must be one of maintainer, contributor, sandbox, agent, viewer',
+  bad_trust: () => 'trust must be trusted or untrusted',
+  role_trust_conflict: role => `Role ${role} cannot be minted with trusted execution privileges`,
+  bad_ttl: () => `One-time token ttlMs must be between 1000 and ${MAX_OTT_TTL_MS}`,
+  bad_session_ttl: () => `Session ttlMs must be between 1000 and ${MAX_SESSION_TTL_MS}`,
+  bad_scope: () => `scopes must be drawn from ${ALL_SCOPES.join(', ')}`,
+};
 
 const DEFAULT_SCOPES_BY_TRUST: Record<TrustLevel, AuthScope[]> = {
   trusted: ['mcp:read', 'mcp:write', 'cache:read', 'cache:write', 'plugin:manage'],
   untrusted: ['mcp:read', 'cache:read'],
 };
-
-const PRIVILEGED_SCOPES = new Set<AuthScope>(['mcp:admin', 'auth:mint', 'cache:write', 'plugin:manage', 'profile:attach']);
 
 function sha256(input: string): Buffer {
   return createHash('sha256').update(input, 'utf8').digest();
@@ -154,43 +164,27 @@ export class TokenAuthority {
 
   private pruneExpired(now = Date.now()): void {
     for (const [id, entry] of this.oneTimeTokens) {
-      if (entry.expiresAtMs + 60_000 < now) this.oneTimeTokens.delete(id);
+      if (ottPrunable(now, entry.expiresAtMs)) this.oneTimeTokens.delete(id);
     }
     for (const [id, session] of this.sessions) {
-      if (session.revoked || session.expiresAtMs < now) this.sessions.delete(id);
+      if (!sessionAccepts(true, session.revoked, now, session.expiresAtMs)) this.sessions.delete(id);
     }
   }
 
   mintOneTimeToken(options: MintOneTimeTokenOptions): MintedOneTimeToken {
-    const principal = options.principal.trim();
-    if (!principal || principal.length > 128) {
-      throw new AuthError('AUTH_INVALID_OPTIONS', 'principal must be a non-empty string up to 128 characters');
-    }
-    const role: PrincipalRole = options.role ?? 'sandbox';
-    const trust: TrustLevel =
-      options.trust ?? (role === 'maintainer' || role === 'sandbox' ? 'trusted' : 'untrusted');
-    if (trust === 'trusted' && (role === 'viewer' || role === 'contributor')) {
-      throw new AuthError('AUTH_INVALID_OPTIONS', `Role ${role} cannot be minted with trusted execution privileges`);
-    }
-
+    const principal = typeof options.principal === 'string' ? options.principal.trim() : '';
+    const role = (options.role ?? 'sandbox') as PrincipalRole;
     const ttlMs = options.ttlMs ?? DEFAULT_OTT_TTL_MS;
-    if (!Number.isFinite(ttlMs) || ttlMs < 1_000 || ttlMs > MAX_OTT_TTL_MS) {
-      throw new AuthError('AUTH_INVALID_OPTIONS', `One-time token ttlMs must be between 1000 and ${MAX_OTT_TTL_MS}`);
-    }
     const sessionTtlMs = options.sessionTtlMs ?? DEFAULT_SESSION_TTL_MS;
-    if (!Number.isFinite(sessionTtlMs) || sessionTtlMs < 1_000 || sessionTtlMs > MAX_SESSION_TTL_MS) {
-      throw new AuthError('AUTH_INVALID_OPTIONS', `Session ttlMs must be between 1000 and ${MAX_SESSION_TTL_MS}`);
+    const scopesKnown =
+      options.scopes === undefined ||
+      (Array.isArray(options.scopes) && options.scopes.every(scope => (ALL_SCOPES as readonly unknown[]).includes(scope)));
+    const decision = mintDecision(principal.length, role, options.trust, ttlMs, sessionTtlMs, scopesKnown);
+    if (decision !== 'ok') {
+      throw new AuthError('AUTH_INVALID_OPTIONS', MINT_REJECTIONS[decision](String(role)));
     }
-
-    const requestedScopes = options.scopes ?? DEFAULT_SCOPES_BY_TRUST[trust];
-    const effectiveScopes = Array.from(
-      new Set(
-        trust === 'untrusted'
-          ? requestedScopes.filter(scope => !PRIVILEGED_SCOPES.has(scope))
-          : requestedScopes
-      )
-    );
-    if (effectiveScopes.length === 0) effectiveScopes.push('mcp:read');
+    const trust: TrustLevel = options.trust ?? defaultTrustForRole(role);
+    const effectiveScopes = attenuateScopes(trust, options.scopes ?? DEFAULT_SCOPES_BY_TRUST[trust]);
 
     this.pruneExpired();
     const tokenId = `ott_${randomBytes(8).toString('hex')}`;
@@ -234,48 +228,40 @@ export class TokenAuthority {
   }
 
   redeemOneTimeToken(rawToken: string): RedeemedSession {
-    if (typeof rawToken !== 'string' || !rawToken.startsWith('dub_ott_') || rawToken.length < 40) {
-      this.record({ action: 'invalid_rejected', detail: 'malformed one-time token' });
-      throw new AuthError('OTT_INVALID', 'Invalid one-time token');
-    }
-    const suppliedDigest = sha256(rawToken);
+    const wellFormed = typeof rawToken === 'string' && rawToken.startsWith('dub_ott_') && rawToken.length >= 40;
     let matched: StoredOneTimeToken | undefined;
-    for (const entry of this.oneTimeTokens.values()) {
-      if (constantTimeBufferEqual(entry.digest, suppliedDigest)) {
-        matched = entry;
+    if (wellFormed) {
+      const suppliedDigest = sha256(rawToken);
+      for (const entry of this.oneTimeTokens.values()) {
+        if (constantTimeBufferEqual(entry.digest, suppliedDigest)) {
+          matched = entry;
+        }
       }
     }
-    if (!matched) {
-      this.record({ action: 'invalid_rejected', detail: 'unknown one-time token' });
-      throw new AuthError('OTT_INVALID', 'Unknown one-time token');
+    const now = Date.now();
+    const decision = redeemDecision(wellFormed, matched !== undefined, matched?.used ?? false, now, matched?.expiresAtMs ?? 0);
+    if (decision === 'invalid' || !matched) {
+      this.record({ action: 'invalid_rejected', detail: wellFormed ? 'unknown one-time token' : 'malformed one-time token' });
+      throw new AuthError('OTT_INVALID', wellFormed ? 'Unknown one-time token' : 'Invalid one-time token');
     }
-    if (matched.used) {
-      this.record({
-        action: 'replay_rejected',
-        tokenId: matched.tokenId,
-        principal: matched.principal,
-        role: matched.role,
-        trust: matched.trust,
-        sandboxId: matched.sandboxId,
-      });
+    const subject = {
+      tokenId: matched.tokenId,
+      principal: matched.principal,
+      role: matched.role,
+      trust: matched.trust,
+      sandboxId: matched.sandboxId,
+    };
+    if (decision === 'replay') {
+      this.record({ action: 'replay_rejected', ...subject });
       throw new AuthError('OTT_ALREADY_USED', 'One-time token has already been redeemed');
     }
-    const now = Date.now();
-    if (now > matched.expiresAtMs) {
-      matched.used = true;
-      this.record({
-        action: 'expired_rejected',
-        tokenId: matched.tokenId,
-        principal: matched.principal,
-        role: matched.role,
-        trust: matched.trust,
-        sandboxId: matched.sandboxId,
-      });
+
+    // `ok` and `expired` both consume the token before anything else happens.
+    matched.used = true;
+    if (decision === 'expired') {
+      this.record({ action: 'expired_rejected', ...subject });
       throw new AuthError('OTT_EXPIRED', 'One-time token has expired');
     }
-
-    // Mark used atomically before creating the session token.
-    matched.used = true;
 
     const sessionId = `ses_${randomBytes(8).toString('hex')}`;
     const sessionToken = `dub_ses_${randomBytes(32).toString('base64url')}`;
@@ -337,7 +323,7 @@ export class TokenAuthority {
         matched = session;
       }
     }
-    if (!matched || matched.revoked || now > matched.expiresAtMs) {
+    if (!matched || !sessionAccepts(true, matched.revoked, now, matched.expiresAtMs)) {
       return null;
     }
     return matched.principal;

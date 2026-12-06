@@ -27,4 +27,5 @@ artifacts/
 
 # Uphill generated reports (published via site/ and artifacts)
 .uphill/
-formal/.lake/
+verify/lean/.lake/
+__pycache__/

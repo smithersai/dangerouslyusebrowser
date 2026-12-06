@@ -16,7 +16,8 @@ export { NativeBridge, DubError, defaultSocket } from './native.js';
 export type { NativeStreamMessage, NativeSubscription } from './native.js';
 export { createCommands } from './commands.js';
 export type { Capabilities } from './commands.js';
-export { listen, isLoopback, UNTRUSTED_FORBIDDEN_TOOLS } from './http.js';
+export { listen, isLoopback, UNTRUSTED_FORBIDDEN_ARGUMENTS, UNTRUSTED_FORBIDDEN_TOOLS } from './http.js';
+export * as policy from './policy.js';
 export type { ListenHandle, ListenOptions } from './http.js';
 export { AuthError, TokenAuthority } from './auth.js';
 export type {

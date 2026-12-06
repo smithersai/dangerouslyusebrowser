@@ -13,22 +13,18 @@ import {
   type PrincipalRole,
   type TrustLevel,
 } from './auth.js';
+import {
+  boundaryDecision,
+  isLoopback,
+  listenerStartupAllowed,
+  privilegedAuthRouteDecision,
+  requestAuthDecision,
+  untrustedGateDecision,
+  type GateCall,
+  type GateDecision,
+} from './policy.js';
 
-export const isLoopback = (host: string) => host === '127.0.0.1' || host === '::1' || host === 'localhost';
-
-/**
- * Privileged MCP tool names denied at the HTTP boundary whenever a request
- * authenticates with `trust: "untrusted"`. Untrusted principals are encouraged
- * to run read/inspect/sandboxed tools without accessing host profiles, plugin
- * filesystem loading, or process termination.
- */
-export const UNTRUSTED_FORBIDDEN_TOOLS = new Set([
-  'profile_attach',
-  'plugin_load',
-  'plugin_unload',
-  'plugin_reload',
-  'quit',
-]);
+export { isLoopback, UNTRUSTED_FORBIDDEN_ARGUMENTS, UNTRUSTED_FORBIDDEN_TOOLS } from './policy.js';
 
 async function readBody(req: IncomingMessage, maxBytes = 16 * 1024 * 1024): Promise<Buffer> {
   const chunks: Buffer[] = [];
@@ -71,24 +67,36 @@ function buildAllowedHosts(origin: string, host: string, port: number, extra?: s
   return allowedHosts;
 }
 
-function checkUntrustedMcpGate(principal: AuthPrincipal | null, pathname: string, bodyBuf: Buffer | undefined): { id: unknown; tool: string } | null {
-  if (!principal || principal.trust !== 'untrusted' || pathname !== '/mcp' || !bodyBuf || bodyBuf.length === 0) {
-    return null;
-  }
+/** Projects a request body onto the fields the untrusted gate decides on. Non-JSON yields no calls. */
+function gateCalls(bodyBuf: Buffer | undefined): { calls: GateCall[]; ids: unknown[] } {
+  const calls: GateCall[] = [];
+  const ids: unknown[] = [];
+  if (!bodyBuf || bodyBuf.length === 0) return { calls, ids };
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(bodyBuf.toString('utf8'));
-    const messages = Array.isArray(parsed) ? parsed : [parsed];
-    for (const item of messages) {
-      if (!item || typeof item !== 'object') continue;
-      const msg = item as { id?: unknown; method?: unknown; params?: { name?: unknown } };
-      if (msg.method === 'tools/call' && typeof msg.params?.name === 'string' && UNTRUSTED_FORBIDDEN_TOOLS.has(msg.params.name)) {
-        return { id: msg.id ?? null, tool: msg.params.name };
-      }
-    }
+    parsed = JSON.parse(bodyBuf.toString('utf8'));
   } catch {
-    // Non-JSON payloads are handled downstream by incur MCP parser.
+    // Non-JSON payloads carry no tool call; the incur MCP parser rejects them downstream.
+    return { calls, ids };
   }
-  return null;
+  for (const item of Array.isArray(parsed) ? parsed : [parsed]) {
+    if (!item || typeof item !== 'object') continue;
+    const msg = item as { id?: unknown; method?: unknown; params?: { name?: unknown; arguments?: unknown } | null };
+    const args = msg.params?.arguments;
+    calls.push({
+      method: msg.method,
+      name: msg.params?.name,
+      argumentKeys: args && typeof args === 'object' ? Object.keys(args) : [],
+    });
+    ids.push(msg.id ?? null);
+  }
+  return { calls, ids };
+}
+
+function checkUntrustedGate(principal: AuthPrincipal | null, pathname: string, bodyBuf: Buffer | undefined): { decision: GateDecision; id: unknown } {
+  const { calls, ids } = gateCalls(bodyBuf);
+  const decision = untrustedGateDecision(principal !== null, principal?.trust, pathname, calls);
+  return { decision, id: decision.blocked && decision.index >= 0 ? ids[decision.index] : null };
 }
 
 export type ListenOptions = {
@@ -151,15 +159,18 @@ async function handleMintRoute(
   principal: AuthPrincipal | null,
   authRequired: boolean
 ): Promise<void> {
-  if (authRequired && (!principal || principal.trust !== 'trusted' || !principal.scopes.includes('auth:mint'))) {
-    sendJson(res, principal ? 403 : 401, {
-      error: { code: principal ? 'AUTH_FORBIDDEN' : 'UNAUTHORIZED', message: 'Trusted auth:mint scope required' },
+  const access = privilegedAuthRouteDecision(authRequired, principal !== null, principal?.trust, principal?.scopes.includes('auth:mint') ?? false);
+  if (access !== 'ok') {
+    sendJson(res, access === 'forbidden' ? 403 : 401, {
+      error: { code: access === 'forbidden' ? 'AUTH_FORBIDDEN' : 'UNAUTHORIZED', message: 'Trusted auth:mint scope required' },
     });
     return;
   }
   let bodyObj: Record<string, unknown>;
   try {
-    bodyObj = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8')) as Record<string, unknown>;
+    const parsed: unknown = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8'));
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new TypeError('Expected a JSON object');
+    bodyObj = parsed as Record<string, unknown>;
   } catch {
     sendJson(res, 400, { error: { code: 'INVALID_JSON', message: 'Invalid JSON request body' } });
     return;
@@ -167,9 +178,9 @@ async function handleMintRoute(
   try {
     const minted = authority.mintOneTimeToken({
       principal: typeof bodyObj.principal === 'string' ? bodyObj.principal : '',
-      role: typeof bodyObj.role === 'string' ? (bodyObj.role as PrincipalRole) : undefined,
-      trust: typeof bodyObj.trust === 'string' ? (bodyObj.trust as TrustLevel) : undefined,
-      scopes: Array.isArray(bodyObj.scopes) ? (bodyObj.scopes as AuthScope[]) : undefined,
+      role: bodyObj.role === undefined ? undefined : (String(bodyObj.role) as PrincipalRole),
+      trust: bodyObj.trust === undefined ? undefined : (String(bodyObj.trust) as TrustLevel),
+      scopes: bodyObj.scopes === undefined ? undefined : (bodyObj.scopes as AuthScope[]),
       sandboxId: typeof bodyObj.sandboxId === 'string' ? bodyObj.sandboxId : undefined,
       ttlMs: typeof bodyObj.ttlMs === 'number' ? bodyObj.ttlMs : undefined,
       sessionTtlMs: typeof bodyObj.sessionTtlMs === 'number' ? bodyObj.sessionTtlMs : undefined,
@@ -246,9 +257,10 @@ async function handleAuthRoutes(
     return true;
   }
   if (pathname === '/auth/audit') {
-    if (authRequired && (!principal || principal.trust !== 'trusted' || !principal.scopes.includes('auth:mint'))) {
-      sendJson(res, principal ? 403 : 401, {
-        error: { code: principal ? 'AUTH_FORBIDDEN' : 'UNAUTHORIZED', message: 'Trusted auth:mint scope required' },
+    const access = privilegedAuthRouteDecision(authRequired, principal !== null, principal?.trust, principal?.scopes.includes('auth:mint') ?? false);
+    if (access !== 'ok') {
+      sendJson(res, access === 'forbidden' ? 403 : 401, {
+        error: { code: access === 'forbidden' ? 'AUTH_FORBIDDEN' : 'UNAUTHORIZED', message: 'Trusted auth:mint scope required' },
       });
       return true;
     }
@@ -267,17 +279,20 @@ async function proxyMcpRequest(
   fetchFn: (req: Request) => Promise<Response>
 ): Promise<void> {
   const bodyBuf = ['GET', 'HEAD'].includes(req.method ?? 'GET') ? undefined : await readBody(req);
-  const blocked = checkUntrustedMcpGate(principal, pathname, bodyBuf);
-  if (blocked) {
+  const gate = checkUntrustedGate(principal, pathname, bodyBuf);
+  if (gate.decision.blocked) {
     sendJson(
       res,
       403,
       {
         jsonrpc: '2.0',
-        id: blocked.id,
+        id: gate.id,
         error: {
           code: -32003,
-          message: `Untrusted principal cannot invoke privileged tool "${blocked.tool}"`,
+          message:
+            gate.decision.reason === 'route'
+              ? 'Untrusted principal can only reach the /mcp endpoint'
+              : `Untrusted principal cannot invoke privileged tool "${gate.decision.tool}"`,
         },
       },
       { 'x-dub-trust': 'untrusted' }
@@ -287,6 +302,8 @@ async function proxyMcpRequest(
 
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers)) {
+    // Identity headers are asserted by this server only; a client-supplied copy is dropped.
+    if (key.startsWith('x-dub-')) continue;
     if (value) headers.set(key, Array.isArray(value) ? value.join(', ') : value);
   }
   if (principal) {
@@ -321,7 +338,7 @@ export async function listen(fetchFn: (req: Request) => Promise<Response>, optio
   const bootstrap = options.bootstrapToken ? authority.mintOneTimeToken(options.bootstrapToken) : undefined;
   const authRequired = Boolean(options.requireAuth || options.token || bootstrap || authority.requiresAuth);
 
-  if (!isLoopback(host) && !authRequired) {
+  if (!listenerStartupAllowed(host, authRequired)) {
     throw new Error('Non-loopback listeners require DUB_TOKEN or one-time token authentication');
   }
   if (!isIP(host) && host !== 'localhost') {
@@ -333,23 +350,18 @@ export async function listen(fetchFn: (req: Request) => Promise<Response>, optio
 
   const server = createServer(async (req, res) => {
     try {
-      if (!req.headers.host || !allowedHosts.has(req.headers.host.toLowerCase())) {
-        res.writeHead(403).end('Host not allowed');
+      const originHeader = req.headers.origin;
+      const boundary = boundaryDecision(allowedHosts, req.headers.host, Boolean(originHeader), originHeader ? parseOriginHost(originHeader) : null);
+      if (boundary !== 'ok') {
+        res.writeHead(403).end(boundary === 'host_denied' ? 'Host not allowed' : 'Origin not allowed');
         return;
-      }
-      if (req.headers.origin) {
-        const originHost = parseOriginHost(req.headers.origin);
-        if (!originHost || !allowedHosts.has(originHost)) {
-          res.writeHead(403).end('Origin not allowed');
-          return;
-        }
       }
       const pathname = new URL(req.url ?? '/', origin).pathname;
       const principal = authority.verifyAuthorization(req.headers.authorization);
       if (pathname.startsWith('/auth/') && (await handleAuthRoutes(req, res, pathname, authority, principal, authRequired))) {
         return;
       }
-      if (authRequired && !principal) {
+      if (requestAuthDecision(authRequired, principal !== null) !== 'ok') {
         res.writeHead(401, { 'www-authenticate': 'Bearer' }).end('Unauthorized');
         return;
       }

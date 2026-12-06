@@ -1,0 +1,11 @@
+name = "dub_verify"
+version = "0.2.0"
+defaultTargets = ["DubVerify", "dub_oracle"]
+moreLeanArgs = ["-DwarningAsError=true"]
+
+[[lean_lib]]
+name = "DubVerify"
+
+[[lean_exe]]
+name = "dub_oracle"
+root = "Oracle"

@@ -83,10 +83,10 @@ Chromium gained a live AF_UNIX push event stream (dub_events) feeding a full Smi
 Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed by the shared build.smithers.sh object store, single-use one-time sandbox auth tokens, strict untrusted-vs-trusted cache isolation, Lighthouse-style Uphill backpressure, personalized Maintainer/Contributor/Viewer views, Obsidian wiki, and automated release and docs pipelines.
 
 **Verified commits:**
+- `960d46fb` (2026-12-05) docs: document Smithers/incur stack fit, sync counts/proofs, and rebuild site
 - `48e9a51e` (2026-12-05) chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary
 - `b59a3b19` (2026-12-05) fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron
 - `94d875ea` (2026-12-05) chore(factory): add Smithers Cloud gardening workflow and v1 triggers
-- `b7cbf33f` (2026-12-05) chore(dub): fix dual-stage net callbacks, QuickJS raised errors & realm leaks, sync scripts/docs/Uphill & add tests
 
 **Key artifacts:** `.smithers/WORKSPACE.ts`, `.smithers/FACTORY.ts`, `.smithers/home.json`, `.agents/uphill/uphill.yaml`, `src/auth.ts`, `site/audit.html`
 
@@ -94,6 +94,7 @@ Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed 
 
 | Commit | Date | Description |
 | --- | --- | --- |
+| `960d46fb` | 2026-12-05 | docs: document Smithers/incur stack fit, sync counts/proofs, and rebuild site |
 | `d73f7e72` | 2026-12-05 | chore(quality): add Lean 4 proofs, benchmarks, 500+ adversarial fuzz tests, and failOpen fix |
 | `48e9a51e` | 2026-12-05 | chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary |
 | `b59a3b19` | 2026-12-05 | fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron |

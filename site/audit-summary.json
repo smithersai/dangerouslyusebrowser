@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T06:48:29Z",
+  "generatedAt": "2026-12-06T11:34:49Z",
   "compositeScore": 99,
   "passingMetrics": 19,
   "totalMetrics": 19,
@@ -13,7 +13,7 @@
     {
       "name": "typescript-quality",
       "title": "TypeScript Quality",
-      "score": 99
+      "score": 100
     },
     {
       "name": "mcp-security",
@@ -23,7 +23,7 @@
     {
       "name": "testing-and-fuzz",
       "title": "Testing & Fuzzing",
-      "score": 95
+      "score": 96
     },
     {
       "name": "docs-and-footprint",

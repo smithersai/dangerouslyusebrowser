@@ -1,4 +1,5 @@
 #include "dub.h"
+#include "dub_limits.h"
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -11,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <new>
 #include <string>
 
 struct dub_stream {
@@ -21,7 +23,6 @@ struct dub_stream {
 };
 
 namespace {
-constexpr size_t kMaxMessage = 16 * 1024 * 1024;
 using Clock = std::chrono::steady_clock;
 struct Socket {
   int fd = -1;
@@ -33,7 +34,7 @@ bool Wait(int fd, short events, Clock::time_point deadline, std::string& error) 
     const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - Clock::now()).count();
     if (left <= 0) { error = "Dub native request timed out"; return false; }
     pollfd p{fd, events, 0};
-    const int ready = poll(&p, 1, static_cast<int>(left));
+    const int ready = poll(&p, 1, dub_limits::PollTimeoutMs(left));
     if (ready < 0 && errno == EINTR) continue;
     if (ready < 0) { error = std::strerror(errno); return false; }
     if (ready == 0) { error = "Dub native request timed out"; return false; }
@@ -57,7 +58,7 @@ bool Transfer(int fd, void* bytes, size_t size, bool write, Clock::time_point de
     if (n < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK)) continue;
     if (n <= 0) { error = n == 0 ? "Dub browser closed the connection" : std::strerror(errno); return false; }
     cursor += n;
-    size -= static_cast<size_t>(n);
+    size = dub_limits::RemainingAfter(size, static_cast<size_t>(n));
   }
   return true;
 }
@@ -68,8 +69,8 @@ int ConnectAndExchange(const char* path, const char* request, size_t request_siz
   sockaddr_un addr{};
   addr.sun_family = AF_UNIX;
   if (!path || !*path || strlen(path) >= sizeof(addr.sun_path)) { problem = "Invalid Dub socket path"; return -1; }
-  if (!request || request_size == 0 || request_size > kMaxMessage) { problem = "Dub request must be 1 byte to 16 MiB"; return -1; }
-  if (timeout_ms == 0 || timeout_ms > 300000) { problem = "Dub timeout must be between 1 and 300000 ms"; return -1; }
+  if (!request || !dub_limits::FrameLengthValid(request_size)) { problem = "Dub request must be 1 byte to 16 MiB"; return -1; }
+  if (!dub_limits::TimeoutValid(timeout_ms)) { problem = "Dub timeout must be between 1 and 300000 ms"; return -1; }
   memcpy(addr.sun_path, path, strlen(path) + 1);
   Socket socket{::socket(AF_UNIX, SOCK_STREAM, 0)};
   if (socket.fd < 0) { problem = std::strerror(errno); return -1; }
@@ -91,8 +92,8 @@ int ConnectAndExchange(const char* path, const char* request, size_t request_siz
       !Transfer(socket.fd, const_cast<char*>(request), request_size, true, deadline, problem) ||
       !Transfer(socket.fd, &length, sizeof(length), false, deadline, problem)) return -1;
   const size_t response_size = ntohl(length);
-  if (response_size == 0 || response_size > kMaxMessage) { problem = "Invalid Dub response length"; return -1; }
-  char* response = static_cast<char*>(malloc(response_size + 1));
+  if (!dub_limits::FrameLengthValid(response_size)) { problem = "Invalid Dub response length"; return -1; }
+  char* response = static_cast<char*>(malloc(dub_limits::FrameBufferSize(response_size)));
   if (!response) { problem = "Out of memory reading Dub response"; return -1; }
   if (!Transfer(socket.fd, response, response_size, false, deadline, problem)) { free(response); return -1; }
   response[response_size] = 0;
@@ -126,7 +127,7 @@ int StreamReadExact(dub_stream_t* stream, void* bytes, size_t size, std::string&
       if (n < 0) { error = std::strerror(errno); return -1; }
       started = true;
       cursor += n;
-      size -= static_cast<size_t>(n);
+      size = dub_limits::RemainingAfter(size, static_cast<size_t>(n));
       continue;
     }
     if (fds[0].revents & (POLLHUP | POLLERR | POLLNVAL)) {
@@ -173,7 +174,13 @@ int dub_stream_open(const char* socket_path, const char* request, size_t request
   fcntl(pipes[1], F_SETFD, FD_CLOEXEC);
   fcntl(pipes[0], F_SETFL, O_NONBLOCK);
   fcntl(pipes[1], F_SETFL, O_NONBLOCK);
-  auto* stream = new dub_stream();
+  auto* stream = new (std::nothrow) dub_stream();
+  if (!stream) {
+    close(pipes[0]); close(pipes[1]);
+    free(*ack); *ack = nullptr; *ack_size = 0;
+    *error = strdup("Out of memory opening Dub stream");
+    return -1;
+  }
   stream->fd = sock.release();
   stream->wake_read = pipes[0];
   stream->wake_write = pipes[1];
@@ -192,11 +199,11 @@ int dub_stream_read(dub_stream_t* stream, char** output, size_t* output_size, ch
     return rc;
   }
   const size_t msg_size = ntohl(length);
-  if (msg_size == 0 || msg_size > kMaxMessage) {
+  if (!dub_limits::FrameLengthValid(msg_size)) {
     *error = strdup("Invalid Dub stream frame length");
     return -1;
   }
-  char* buf = static_cast<char*>(malloc(msg_size + 1));
+  char* buf = static_cast<char*>(malloc(dub_limits::FrameBufferSize(msg_size)));
   if (!buf) {
     *error = strdup("Out of memory reading Dub stream frame");
     return -1;
@@ -204,6 +211,11 @@ int dub_stream_read(dub_stream_t* stream, char** output, size_t* output_size, ch
   rc = StreamReadExact(stream, buf, msg_size, problem);
   if (rc != 0) {
     free(buf);
+    if (rc == 1 && !stream->cancelled.load()) {
+      // The peer closed after a complete length prefix: the frame is cut short, not a clean end.
+      *error = strdup("Dub event stream truncated");
+      return -1;
+    }
     if (rc < 0) *error = strdup(problem.c_str());
     return rc;
   }

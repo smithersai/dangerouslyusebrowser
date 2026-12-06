@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'incur';
+import { envelopeShapeValid, nativeMethodNameValid, timeoutValid } from './policy.js';
 
 const envelope = z.object({
   protocol: z.literal(1), id: z.string(), result: z.unknown().optional(),
   error: z.object({ code: z.string(), message: z.string() }).optional(),
-}).refine(v => Object.hasOwn(v, 'result') !== !!v.error, 'Expected exactly one of result or error');
+}).refine(v => envelopeShapeValid(Object.hasOwn(v, 'result'), !!v.error), 'Expected exactly one of result or error');
 
 export type NativeStreamMessage =
   | { protocol: 1; type: 'event'; event: string; data: Record<string, unknown> }
@@ -53,10 +54,10 @@ export class DubError extends Error {
 }
 export class NativeBridge {
   constructor(public readonly socket = defaultSocket(), public readonly timeoutMs = 30000) {
-    if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300000) throw new RangeError('timeoutMs must be 1–300000');
+    if (!timeoutValid(timeoutMs)) throw new RangeError('timeoutMs must be 1–300000');
   }
   async call<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
-    if (!/^[a-z][a-z0-9_.]*$/.test(method)) throw new TypeError('Invalid native method name');
+    if (!nativeMethodNameValid(method)) throw new TypeError('Invalid native method name');
     const id = randomUUID();
     const reply = envelope.parse(JSON.parse(await binding().request(
       this.socket,

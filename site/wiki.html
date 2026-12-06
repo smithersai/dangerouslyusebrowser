@@ -167,8 +167,12 @@
 <td>Unit, 500+ trial adversarial fuzz (<code>fuzz.test.mjs</code>), auth, plugin, and compiled-fork <code>tests/browser/</code> acceptance suites</td>
 </tr>
 <tr>
-<td><code>formal/</code></td>
-<td>18 machine-checked Lean 4.32.0 proofs (<code>DubFormal.lean</code>) covering <code>failOpen</code>, <code>stage: 'both'</code>, HTTP URL/Origin confinement, and MCP scope isolation</td>
+<td><code>verify/</code></td>
+<td>Lean 4.35.0 proofs (<code>verify/lean/DubVerify/</code>), the Lean&lt;-&gt;TypeScript differential oracle (<code>verify/oracle/</code>), and Z3 SMT-LIB2 proofs with source pins (<code>verify/smt/</code>) covering one-time auth, scope attenuation, the untrusted dispatch gate, Host/Origin confinement, native bridge bounds, and callback fault replies</td>
+</tr>
+<tr>
+<td><code>SAFETY.md</code></td>
+<td>CI-enforced safety audit of every memory, handle, process, filesystem, token and policy-gate operation in <code>native/</code> and <code>src/</code></td>
 </tr>
 <tr>
 <td><code>bench/</code></td>
@@ -498,9 +502,9 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <td>HTTP <code>401</code> (<code>OTT_INVALID</code> / <code>OTT_EXPIRED</code>), <code>409</code> (<code>OTT_ALREADY_USED</code>), or <code>413</code></td>
 </tr>
 <tr>
-<td>Invoke privileged MCP tools (<code>profile_attach</code>, <code>plugin_load</code>, <code>plugin_unload</code>, <code>plugin_reload</code>, <code>quit</code>)</td>
-<td>HTTP <code>Authorization</code> + single or batched JSON-RPC <code>tools/call</code></td>
-<td><code>checkUntrustedMcpGate</code> inspects both single objects and JSON-RPC batch arrays, blocking <code>trust === &quot;untrusted&quot;</code> before incur/Chromium</td>
+<td>Invoke host-reaching tools (<code>profile_attach</code>, <code>plugin_load</code>, <code>plugin_unload</code>, <code>plugin_reload</code>, <code>quit</code>, <code>agent_configure</code>, <code>net_rewrite</code>, <code>downloads_config</code>) or pass a host path (<code>file</code> on <code>code_eval</code>, <code>exec</code>, <code>scripts_add</code>; <code>out</code> on <code>screenshot</code>, <code>trace_export</code>)</td>
+<td>HTTP <code>Authorization</code> + request path + single or batched JSON-RPC <code>tools/call</code></td>
+<td><code>untrustedGateDecision</code> in <code>src/policy.ts</code>: any principal whose trust is not exactly <code>trusted</code> can reach only the MCP endpoint (REST command routes return 403), and every message in the body is checked before incur/Chromium</td>
 <td>HTTP <code>403</code> with JSON-RPC <code>-32003</code></td>
 </tr>
 <tr>
@@ -592,7 +596,8 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <h2>Lighthouse-style backpressure, formal proofs, and fuzzing</h2>
 <ul>
 <li><strong>Uphill backpressure (<code>.agents/uphill/</code>):</strong> Instead of opaque CI logs, Dub runs Uphill across five scored categories (<code>bridge-safety</code>, <code>typescript-quality</code>, <code>mcp-security</code>, <code>testing-and-fuzz</code>, <code>docs-and-footprint</code>), rendering a Google Lighthouse-style visual audit report (<code>site/audit.html</code> and <code>.uphill/report.html</code>) with 0-100 circular gauges, missed targets, baseline diffs, and opportunities ranked by score impact.</li>
-<li><strong>Lean 4 formal verification (<code>formal/DubFormal.lean</code>):</strong> 18 machine-checked Lean 4.32.0 theorems (<code>lake --dir formal build</code>, <code>-DwarningAsError=true</code>, zero <code>sorry</code>, zero custom axioms) proving <code>failOpen: false</code> monotonicity, <code>stage: 'both'</code> routing and payload preservation, HTTP URL/Origin confinement, and untrusted MCP tool/scope isolation.</li>
+<li><strong>Formal verification (<code>verify/</code>):</strong> Lean 4.35.0 proofs in <code>verify/lean/DubVerify/</code> (<code>lake --dir verify/lean build</code>, <code>-DwarningAsError=true</code>, zero <code>sorry</code>, standard axioms only), a Lean&lt;-&gt;TypeScript differential oracle (<code>node verify/oracle/differential.mjs</code>), and Z3 SMT-LIB2 proofs whose modeled source spans are hash-pinned in <code>verify/smt/model_pins.json</code> (<code>python3 verify/smt/run_smt_suite.py</code>).</li>
+<li><strong>Safety audit (<code>SAFETY.md</code>):</strong> every scope that touches memory, a handle, a host process, the host filesystem, a token or a policy gate carries a written argument and a machine-checked tier; <code>python3 scripts/check-safety-audit.py</code> fails on any drift.</li>
 <li><strong>Adversarial fuzzing &amp; benchmarks (<code>tests/fuzz.test.mjs</code>, <code>bench/run.ts</code>):</strong> <code>npm run test:fuzz</code> runs 500+ seeded adversarial trials across QuickJS realms, URL/Origin checks, <code>failOpen</code> network hooks, N-API framing, one-time auth replay, and hardened MCP JSON-RPC batch gating; <code>npm run bench</code> measures latency percentiles on hot paths.</li>
 </ul>
 <h2>Personalized Factory UI (<code>.smithers/home.json</code>)</h2>
@@ -691,10 +696,10 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <p>Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed by the shared build.smithers.sh object store, single-use one-time sandbox auth tokens, strict untrusted-vs-trusted cache isolation, Lighthouse-style Uphill backpressure, personalized Maintainer/Contributor/Viewer views, Obsidian wiki, and automated release and docs pipelines.</p>
 <p><strong>Verified commits:</strong></p>
 <ul>
+<li><code>960d46fb</code> (2026-12-05) docs: document Smithers/incur stack fit, sync counts/proofs, and rebuild site</li>
 <li><code>48e9a51e</code> (2026-12-05) chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary</li>
 <li><code>b59a3b19</code> (2026-12-05) fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron</li>
 <li><code>94d875ea</code> (2026-12-05) chore(factory): add Smithers Cloud gardening workflow and v1 triggers</li>
-<li><code>b7cbf33f</code> (2026-12-05) chore(dub): fix dual-stage net callbacks, QuickJS raised errors &amp; realm leaks, sync scripts/docs/Uphill &amp; add tests</li>
 </ul>
 <p><strong>Key artifacts:</strong> <code>.smithers/WORKSPACE.ts</code>, <code>.smithers/FACTORY.ts</code>, <code>.smithers/home.json</code>, <code>.agents/uphill/uphill.yaml</code>, <code>src/auth.ts</code>, <code>site/audit.html</code></p>
 <h2>Verified Commit Ledger (from <code>jj log</code>)</h2>
@@ -703,6 +708,11 @@ SMITHERS_TOKEN=... node scripts/mint-sandbox-auth.mjs --target smithers --ttlSec
 <th>Date</th>
 <th>Description</th>
 </tr></thead><tbody>
+<tr>
+<td><code>960d46fb</code></td>
+<td>2026-12-05</td>
+<td>docs: document Smithers/incur stack fit, sync counts/proofs, and rebuild site</td>
+</tr>
 <tr>
 <td><code>d73f7e72</code></td>
 <td>2026-12-05</td>

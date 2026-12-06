@@ -40,7 +40,8 @@ Stock automation protocols sit outside the browser engine's privileged seams. Du
 | `chromium/` | Pinned Chromium `157.0.8082.0` (`revision.json`), 21 overlay files, 5 unified patches |
 | `src/` | TypeScript SDK, incur CLI/MCP commands, `TokenAuthority`, HTTP boundary, and `DubRuntime` |
 | `tests/` | Unit, 500+ trial adversarial fuzz (`fuzz.test.mjs`), auth, plugin, and compiled-fork `tests/browser/` acceptance suites |
-| `formal/` | 18 machine-checked Lean 4.32.0 proofs (`DubFormal.lean`) covering `failOpen`, `stage: 'both'`, HTTP URL/Origin confinement, and MCP scope isolation |
+| `verify/` | Lean 4.35.0 proofs (`verify/lean/DubVerify/`), the Lean<->TypeScript differential oracle (`verify/oracle/`), and Z3 SMT-LIB2 proofs with source pins (`verify/smt/`) covering one-time auth, scope attenuation, the untrusted dispatch gate, Host/Origin confinement, native bridge bounds, and callback fault replies |
+| `SAFETY.md` | CI-enforced safety audit of every memory, handle, process, filesystem, token and policy-gate operation in `native/` and `src/` |
 | `bench/` | Warmup + latency percentile microbenchmarks (`run.ts`) for QuickJS dispatch, network handler routing, and MCP JSON-RPC framing |
 | `.smithers/` | Smithers Cloud factory (`FACTORY.ts`, `WORKSPACE.ts`, `home.json`, flows, and this wiki) |
 | `.agents/uphill/` | Lighthouse-style backpressure audit metrics and baselines |
@@ -304,7 +305,7 @@ Every privileged operation in Dub and its Smithers Cloud factory traces back to 
 | --- | --- | --- | --- |
 | Mint one-time sandbox token (`POST /auth/one-time-tokens`) | HTTP `Authorization` header + JSON body | Requires `trust === "trusted"` and `auth:mint` scope verified via SHA-256 + `timingSafeEqual`, rejecting `trusted` for `contributor` or `viewer` roles | HTTP `401`, `403`, or `400`, audited |
 | Redeem one-time token (`POST /auth/exchange`) | JSON body `token` (never argv or query string) | Constant-time SHA-256 lookup, 64 KiB body limit, TTL check, atomic `used = true` before session issue | HTTP `401` (`OTT_INVALID` / `OTT_EXPIRED`), `409` (`OTT_ALREADY_USED`), or `413` |
-| Invoke privileged MCP tools (`profile_attach`, `plugin_load`, `plugin_unload`, `plugin_reload`, `quit`) | HTTP `Authorization` + single or batched JSON-RPC `tools/call` | `checkUntrustedMcpGate` inspects both single objects and JSON-RPC batch arrays, blocking `trust === "untrusted"` before incur/Chromium | HTTP `403` with JSON-RPC `-32003` |
+| Invoke host-reaching tools (`profile_attach`, `plugin_load`, `plugin_unload`, `plugin_reload`, `quit`, `agent_configure`, `net_rewrite`, `downloads_config`) or pass a host path (`file` on `code_eval`, `exec`, `scripts_add`; `out` on `screenshot`, `trace_export`) | HTTP `Authorization` + request path + single or batched JSON-RPC `tools/call` | `untrustedGateDecision` in `src/policy.ts`: any principal whose trust is not exactly `trusted` can reach only the MCP endpoint (REST command routes return 403), and every message in the body is checked before incur/Chromium | HTTP `403` with JSON-RPC `-32003` |
 | Write to shared Smithers Cloud object store (`https://build.smithers.sh`) | GitHub event + `SMITHERS_CACHE_WRITE_TOKEN` | Exposed strictly on `push` to `main` or maintainer `workflow_dispatch`, never on `pull_request` | Read-only cache fallback on untrusted PRs |
 | Modify `protectedPaths` (`.github`, `.smithers`, `.agents`, `chromium/patches`, `native`) | PR diff / Smithers Change | `S.Github.Policy` flags protected paths and restricts `todo` and merge actions to `maintainers: ["roninjin10"]` | Human maintainer approval required |
 | Publish npm package or deploy docs (`dangerouslyusebrowser.smithers.sh`) | Verified `main` commit merged by human maintainer | `release.yml` runs full `smthrs ci //...`, `npm test`, `uphill --require-targets`, and tarball rehearsal | Pipeline aborts on any non-zero exit |
@@ -349,7 +350,8 @@ We actively welcome and encourage non-maintainers to run tests, Uphill audits, a
 ## Lighthouse-style backpressure, formal proofs, and fuzzing
 
 - **Uphill backpressure (`.agents/uphill/`):** Instead of opaque CI logs, Dub runs Uphill across five scored categories (`bridge-safety`, `typescript-quality`, `mcp-security`, `testing-and-fuzz`, `docs-and-footprint`), rendering a Google Lighthouse-style visual audit report (`site/audit.html` and `.uphill/report.html`) with 0-100 circular gauges, missed targets, baseline diffs, and opportunities ranked by score impact.
-- **Lean 4 formal verification (`formal/DubFormal.lean`):** 18 machine-checked Lean 4.32.0 theorems (`lake --dir formal build`, `-DwarningAsError=true`, zero `sorry`, zero custom axioms) proving `failOpen: false` monotonicity, `stage: 'both'` routing and payload preservation, HTTP URL/Origin confinement, and untrusted MCP tool/scope isolation.
+- **Formal verification (`verify/`):** Lean 4.35.0 proofs in `verify/lean/DubVerify/` (`lake --dir verify/lean build`, `-DwarningAsError=true`, zero `sorry`, standard axioms only), a Lean<->TypeScript differential oracle (`node verify/oracle/differential.mjs`), and Z3 SMT-LIB2 proofs whose modeled source spans are hash-pinned in `verify/smt/model_pins.json` (`python3 verify/smt/run_smt_suite.py`).
+- **Safety audit (`SAFETY.md`):** every scope that touches memory, a handle, a host process, the host filesystem, a token or a policy gate carries a written argument and a machine-checked tier; `python3 scripts/check-safety-audit.py` fails on any drift.
 - **Adversarial fuzzing & benchmarks (`tests/fuzz.test.mjs`, `bench/run.ts`):** `npm run test:fuzz` runs 500+ seeded adversarial trials across QuickJS realms, URL/Origin checks, `failOpen` network hooks, N-API framing, one-time auth replay, and hardened MCP JSON-RPC batch gating; `npm run bench` measures latency percentiles on hot paths.
 
 ## Personalized Factory UI (`.smithers/home.json`)
@@ -461,10 +463,10 @@ Chromium gained a live AF_UNIX push event stream (dub_events) feeding a full Smi
 Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed by the shared build.smithers.sh object store, single-use one-time sandbox auth tokens, strict untrusted-vs-trusted cache isolation, Lighthouse-style Uphill backpressure, personalized Maintainer/Contributor/Viewer views, Obsidian wiki, and automated release and docs pipelines.
 
 **Verified commits:**
+- `960d46fb` (2026-12-05) docs: document Smithers/incur stack fit, sync counts/proofs, and rebuild site
 - `48e9a51e` (2026-12-05) chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary
 - `b59a3b19` (2026-12-05) fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron
 - `94d875ea` (2026-12-05) chore(factory): add Smithers Cloud gardening workflow and v1 triggers
-- `b7cbf33f` (2026-12-05) chore(dub): fix dual-stage net callbacks, QuickJS raised errors & realm leaks, sync scripts/docs/Uphill & add tests
 
 **Key artifacts:** `.smithers/WORKSPACE.ts`, `.smithers/FACTORY.ts`, `.smithers/home.json`, `.agents/uphill/uphill.yaml`, `src/auth.ts`, `site/audit.html`
 
@@ -472,6 +474,7 @@ Dub switched permanently onto Smithers Cloud: incremental smthrs targets backed 
 
 | Commit | Date | Description |
 | --- | --- | --- |
+| `960d46fb` | 2026-12-05 | docs: document Smithers/incur stack fit, sync counts/proofs, and rebuild site |
 | `d73f7e72` | 2026-12-05 | chore(quality): add Lean 4 proofs, benchmarks, 500+ adversarial fuzz tests, and failOpen fix |
 | `48e9a51e` | 2026-12-05 | chore(deps): bump @smthrs/* to 1.0.0-rc.23 and reference //.smithers:factory-sources across package boundary |
 | `b59a3b19` | 2026-12-05 | fix(factory): add Realm-compliant .smithers/workflows/uphill.ts for Smithers Cloud cron |
@@ -510,9 +513,9 @@ Open the interactive SVG gauge dashboard at [dangerouslyusebrowser.smithers.sh/a
 | Category | Score | Status | Focus |
 | --- | --- | --- | --- |
 | Native Bridge & Seam Safety | **100/100** | Passing | Protect the C++20 N-API bridge, Chromium 157 overlay patches, and public repository hygiene. |
-| TypeScript Quality | **99/100** | Passing | Enforce strict typing, zero compiler suppressions, clean stdout for MCP, and modular functions across src/. |
+| TypeScript Quality | **100/100** | Passing | Enforce strict typing, zero compiler suppressions, clean stdout for MCP, and modular functions across src/. |
 | MCP Security & Trust | **100/100** | Passing | Enforce loopback defaults, timing-safe one-time auth tokens, untrusted execution isolation, and protected factory paths. |
-| Testing & Fuzzing | **95/100** | Passing | Maintain high test-to-source ratio, fuzz boundary coverage, and compiled-fork acceptance suites. |
+| Testing & Fuzzing | **96/100** | Passing | Maintain high test-to-source ratio, fuzz boundary coverage, and compiled-fork acceptance suites. |
 | Docs, Wiki & Footprint | **100/100** | Passing | Keep prebuilt N-API binaries lean, markdown links valid, and public wiki, mythical history, and llms.txt current. |
 
 ## Metric Breakdown
@@ -526,14 +529,14 @@ Open the interactive SVG gauge dashboard at [dangerouslyusebrowser.smithers.sh/a
 | Overlay integrity | 100/100 | `PASS` | `PASS` |
 | No private leaks | 100/100 | `PASS` | `PASS` |
 
-### TypeScript Quality (99/100)
+### TypeScript Quality (100/100)
 
 | Metric | Score | Value | Target |
 | --- | --- | --- | --- |
 | Ts no explicit any | 100/100 | `PASS` | `PASS` |
 | Ts no suppressions | 100/100 | `PASS` | `PASS` |
 | Ts no console log | 100/100 | `PASS` | `PASS` |
-| Ts max fn lines | 96/100 | `79` | `<= 110` |
+| Ts max fn lines | 97/100 | `74` | `<= 110` |
 
 ### MCP Security & Trust (100/100)
 
@@ -544,20 +547,20 @@ Open the interactive SVG gauge dashboard at [dangerouslyusebrowser.smithers.sh/a
 | Protected factory paths | 100/100 | `PASS` | `PASS` |
 | Untrusted cache isolation | 100/100 | `PASS` | `PASS` |
 
-### Testing & Fuzzing (95/100)
+### Testing & Fuzzing (96/100)
 
 | Metric | Score | Value | Target |
 | --- | --- | --- | --- |
-| Test to src ratio | 94/100 | `77` | `>= 55` |
+| Test to src ratio | 96/100 | `89` | `>= 55` |
 | Fuzz tests | 96/100 | `10` | `>= 5` |
-| Unit tests | 98/100 | `52` | `>= 25` |
+| Unit tests | 99/100 | `79` | `>= 25` |
 | Browser acceptance suites | 92/100 | `6` | `>= 5` |
 
 ### Docs, Wiki & Footprint (100/100)
 
 | Metric | Score | Value | Target |
 | --- | --- | --- | --- |
-| Prebuild size | 99/100 | `59300 B` | `<= 160000 B` |
+| Prebuild size | 99/100 | `61100 B` | `<= 160000 B` |
 | Markdown links | 100/100 | `PASS` | `PASS` |
 | Factory knowledge | 100/100 | `PASS` | `PASS` |
 

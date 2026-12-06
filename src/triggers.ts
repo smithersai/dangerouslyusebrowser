@@ -4,6 +4,14 @@ import type { NativeStreamMessage, NativeSubscription } from './native.js';
 import type { JevClient, JevQuestion } from './jev.js';
 import type { AgentBridge } from './agent-bridge.js';
 import type { SmithersCodeRuntime } from './smithers-runtime.js';
+import { faultFallback, stageMatches, type CallbackKind, type FaultFallback } from './policy.js';
+
+/** Wire reply for a faulted callback handler; the decision itself is `faultFallback` in policy.ts. */
+function faultReply(fallback: FaultFallback, error: unknown): Record<string, unknown> {
+  if (fallback === 'dialog_deny') return { accept: false };
+  if (fallback === 'exposed_error') return { error: error instanceof Error ? error.message : String(error) };
+  return { action: fallback };
+}
 
 export type TriggerEventType =
   | 'net.request'
@@ -374,19 +382,14 @@ export class TriggerEngine {
 
   private async dispatchDirectCallback(msg: Extract<NativeStreamMessage, { type: 'callback' }>): Promise<boolean> {
     for (const cb of this.directCallbacks.values()) {
-      const kindMatches =
-        cb.kind === msg.kind ||
-        (cb.stage === 'both' && (msg.kind === 'net.request' || msg.kind === 'net.response'));
-      if (!kindMatches) continue;
+      if (!stageMatches(cb.kind, cb.stage, msg.kind)) continue;
       if (cb.networkRuleId && msg.data.ruleId && cb.networkRuleId !== msg.data.ruleId) continue;
       if (cb.kind === 'page.exposed' && cb.match && cb.match !== msg.data.name) continue;
       try {
         const decision = await cb.handler(msg.data);
         await this.browser.respondCallback(msg.callbackId, decision).catch(() => {});
       } catch (err) {
-        const fallback = msg.kind === 'page.exposed'
-          ? { error: err instanceof Error ? err.message : String(err) }
-          : { action: cb.failOpen === false ? 'block' : 'continue' };
+        const fallback = faultReply(faultFallback(msg.kind as CallbackKind, cb.failOpen), err);
         await this.browser.respondCallback(msg.callbackId, fallback).catch(() => {});
       }
       return true;
@@ -433,13 +436,9 @@ export class TriggerEngine {
           ? { result: decision ?? { action: 'continue' } }
           : (decision ?? { action: 'continue' });
       await this.browser.respondCallback(msg.callbackId, replyPayload).catch(() => {});
-    } catch {
-      const fallback =
-        effectiveKind === 'dialog'
-          ? { accept: false }
-          : effectiveKind === 'ws.message'
-            ? { result: { action: 'continue' } }
-            : { action: matched.failOpen === false ? 'block' : 'continue' };
+    } catch (err) {
+      const decision = faultFallback(effectiveKind as CallbackKind, matched.failOpen);
+      const fallback = effectiveKind === 'ws.message' ? { result: faultReply(decision, err) } : faultReply(decision, err);
       await this.browser.respondCallback(msg.callbackId, fallback).catch(() => {});
     }
   }

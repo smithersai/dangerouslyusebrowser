@@ -32,7 +32,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "test:fuzz": "node --test tests/fuzz.test.mjs",
+    "test:fuzz": "node --test tests/fuzz.test.mjs tests/fuzz-adversarial.test.mjs",
     "test:browser": "node --test tests/browser/*.test.mjs",
     "bench": "node --experimental-strip-types bench/run.ts",
     "dev": "npm run build && node bin/dub.mjs",
@@ -40,7 +40,11 @@
     "smthrs": "smthrs",
     "ci": "smthrs ci //...",
     "factory:check": "smthrs ci //.smithers:factory-check",
-    "home:check": "smthrs ci //.smithers:home-check"
+    "home:check": "smthrs ci //.smithers:home-check",
+    "fuzz:oracle": "node verify/oracle/differential.mjs",
+    "verify:smt": "python3 verify/smt/run_smt_suite.py",
+    "verify:lean": "lake --dir verify/lean build && python3 scripts/check-lean-hygiene.py",
+    "audit:safety": "python3 scripts/check-safety-audit.py"
   },
   "dependencies": {
     "@smthrs/harness": "^1.0.0-rc.23",
