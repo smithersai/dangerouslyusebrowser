@@ -14,6 +14,10 @@
 - [Smithers Cloud factory, object store, and trust model](https://dangerouslyusebrowser.smithers.sh/docs/factory-and-trust.md): Document incremental smthrs targets, build.smithers.sh cache isolation, Uphill Lighthouse backpressure, and automated releases.
 - [Mythical History](https://dangerouslyusebrowser.smithers.sh/docs/mythical-history.md): Chronological source-grounded history of Dub from verified jj commits and launch evidence.
 
+## Agent Skill
+
+- [Agent skill](https://dangerouslyusebrowser.smithers.sh/SKILL.md): Installable skill that teaches an agent to start dub serve, authenticate, use the MCP tools and respect the profile rules.
+
 ## Backpressure and Contracts
 
 - [Lighthouse Backpressure Audit](https://dangerouslyusebrowser.smithers.sh/docs/lighthouse-audit.md): Live Uphill audit scores across bridge safety, TypeScript quality, MCP security, fuzzing, and docs.

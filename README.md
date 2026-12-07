@@ -19,6 +19,36 @@ Agent -> One-Time Auth -> dub serve /mcp -> QuickJS + incur -> C++20 N-API -> Fo
 > **Platform note:** The compiled Chromium fork is currently built and verified for **Linux x86-64**. Building the Node N-API addon on macOS compiles the bridge and SDK only.
 > The [v0.1.0-alpha.1 release assets](https://github.com/smithersai/dangerouslyusebrowser/releases/tag/v0.1.0-alpha.1) include the npm package and its checksum manifest. Browser installation requires a separate Chromium platform archive, which is absent from this release.
 
+## Use Dub from a coding agent
+
+Dub ships an agent skill and an MCP server. Use either one alone or both together.
+
+| You want | Run | The agent gets |
+| --- | --- | --- |
+| The skill | `npx skills add smithersai/dangerouslyusebrowser` | [`skills/dub/SKILL.md`](skills/dub/SKILL.md): when to reach for Dub, how to start and authenticate it, all 76 MCP tools by group, and the rules for a browser that can hold your logged-in profile |
+| The skill, no install | Point the agent at <https://dangerouslyusebrowser.smithers.sh/SKILL.md> | The same file, served by the docs site |
+| The MCP server | `dub serve --port 7777`, then register `http://127.0.0.1:7777/mcp` | 76 tools: tabs, page, actor and WebMCP, network, clock, profile, cookies, storage, dialogs, downloads, clipboard, init scripts, traces, code mode, triggers and plugins |
+
+**Purely as a skill.** `npx skills add smithersai/dangerouslyusebrowser` installs the skill into Claude Code, Codex, Cursor, opencode or Antigravity. The skill tells the agent how to build Dub, start the server and register it, so nothing else is needed up front.
+
+**Purely as an MCP server.** Start the fork, then register the endpoint `serve` prints:
+
+```sh
+DUB_BROWSER=/path/to/dub-chromium/chrome dub serve --port 7777
+claude mcp add --transport http dub http://127.0.0.1:7777/mcp   # Claude Code
+codex mcp add dub --url http://127.0.0.1:7777/mcp               # Codex
+```
+
+Cursor (`.cursor/mcp.json`), Antigravity (`mcp_config.json`) and other JSON clients:
+
+```json
+{ "mcpServers": { "dub": { "type": "http", "url": "http://127.0.0.1:7777/mcp" } } }
+```
+
+The server binds loopback and needs no token there. For a sandbox or a second agent, start it with `--print-one-time-token`, exchange the token once at `POST /auth/exchange`, and send the returned `dub_ses_` token as `Authorization: Bearer`. See [Print a one-time auth token](#print-a-one-time-auth-token-for-a-sandbox-or-agent).
+
+Dub is not on npm yet and the alpha release has no browser archive, so both paths need a checkout and a Linux x86-64 Chromium build today (see the platform note above). There is no hosted Dub MCP endpoint: the server drives a browser on the machine that runs it.
+
 ## Verified capabilities
 
 1. **Rewrite the network (`DEMO-01`).** Live mock, block, redirect, and decoded-body patching across tabs, dedicated/shared/service workers, CacheStorage, and HTTP cache, plus bounded `net log --follow`.
@@ -47,7 +77,7 @@ npm ci
 npm run build:native
 npm run typecheck
 npm run build
-npm test                                   # 78 host-side tests
+npm test                                   # 83 host-side tests
 npm run test:fuzz                          # seeded adversarial and model-based fuzz suites
 npm run bench                              # benchmarks with zero-tolerance parity gate (-- --smoke for CI)
 lake --dir verify/lean build               # Lean 4.35.0 proofs + oracle executable

@@ -96,6 +96,23 @@ const testMcp = S.Shell.Test({
   timeout: "5m"
 })
 
+const testSkill = S.Shell.Test({
+  summary: "Hold skills/dub/SKILL.md to the served MCP tool list, the untrusted policy, the site copy, and the README",
+  bin: node,
+  args: ["--test", "tests/skill.test.mjs"],
+  data: [
+    nativeBuild,
+    tsBuild,
+    S.file("//tests/skill.test.mjs"),
+    S.file("//skills/dub/SKILL.md"),
+    S.file("//site/SKILL.md"),
+    S.file("//site/llms.txt"),
+    S.file("//README.md")
+  ],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const testFuzz = S.Shell.Test({
   summary: "Run N-API framing, installer SHA-256, duration, and HTTP boundary fuzz tests",
   bin: node,
@@ -199,6 +216,7 @@ export const Package = S.Package({
     "ts-build": tsBuild,
     "test-native": testNative,
     "test-mcp": testMcp,
+    "test-skill": testSkill,
     "test-fuzz": testFuzz,
     "test-plugins": testPlugins,
     "test-auth": testAuth,

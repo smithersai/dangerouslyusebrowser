@@ -21,6 +21,7 @@
     "dist",
     "native",
     "prebuilds",
+    "skills",
     "scripts/build-native.mjs",
     "scripts/install.mjs",
     "README.md",

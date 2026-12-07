@@ -282,6 +282,12 @@ for (const doc of extraDocs) {
   extraLinks.push({ ...doc, url: `${origin}/docs/${doc.id}.md`, markdown: content });
 }
 
+// Serve the agent skill at /SKILL.md. skills/dub/SKILL.md is the source that
+// `npx skills add smithersai/dangerouslyusebrowser` installs; the site copy is byte-identical.
+const skillMd = readFileSync(resolve(root, 'skills/dub/SKILL.md'), 'utf8');
+writeFileSync(resolve(root, 'site/SKILL.md'), skillMd, 'utf8');
+const skillPurpose = 'Installable skill that teaches an agent to start dub serve, authenticate, use the MCP tools and respect the profile rules.';
+
 // 1. Emit site/llms.txt (consumed natively by smithers.sh DocsSource: Markdown URLs only)
 const llmsLines = [
   '# Dub (DangerouslyUseBrowser)',
@@ -291,6 +297,10 @@ const llmsLines = [
   '## Engineering Wiki',
   '',
   ...pages.map(p => `- [${p.title}](${p.url}): ${p.purpose}`),
+  '',
+  '## Agent Skill',
+  '',
+  `- [Agent skill](${origin}/SKILL.md): ${skillPurpose}`,
   '',
   '## Backpressure and Contracts',
   '',
@@ -305,6 +315,8 @@ const fullCorpus = [
   '',
   ...pages.flatMap(p => [`\n---\n<!-- ${p.document} -->\n`, p.markdown]),
   ...extraLinks.flatMap(d => [`\n---\n<!-- ${d.src} -->\n`, d.markdown]),
+  '\n---\n<!-- skills/dub/SKILL.md -->\n',
+  skillMd.replace(/^---\n[\s\S]*?\n---\n/, ''),
 ].join('\n');
 writeFileSync(resolve(root, 'site/llms-full.txt'), fullCorpus, 'utf8');
 
