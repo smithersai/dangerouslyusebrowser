@@ -40,7 +40,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26.15.1"
           cache: npm
       - name: Install, build the N-API addon and the SDK
         run: npm ci && npm run build:native && npm run build
@@ -69,7 +69,7 @@ jobs:
         run: lake build
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26.15.1"
           cache: npm
       - name: Install dependencies and compile the SDK
         run: npm ci && npm run build
