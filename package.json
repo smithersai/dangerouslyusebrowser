@@ -4,6 +4,7 @@
   "description": "Dub: Chromium internals, exposed to agents through native N-API bindings and incur MCP",
   "type": "module",
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/smithersai/dangerouslyusebrowser.git" },
   "engines": {
     "node": ">=22.0.0"
   },
