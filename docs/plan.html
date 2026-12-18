@@ -5,6 +5,18 @@
 <title>Dub — build plan</title>
 <style>
 :root{color-scheme:dark;--bg:#101111;--panel:#191b1b;--line:#353939;--ink:#f0f0e8;--muted:#a9b4ad;--orange:#ffb25b;--green:#9cdcaa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}main{max-width:1060px;margin:0 auto;padding:56px 24px 80px}h1{font-size:clamp(40px,7vw,76px);line-height:1;margin:12px 0 24px;letter-spacing:-.045em}h2{font-size:27px;margin:44px 0 16px}h3{margin:0 0 8px;font-size:19px}p{max-width:82ch}a{color:var(--orange)}.eyebrow{font:12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.13em;color:var(--orange)}.lede{font-size:22px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{padding:22px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}.card p{margin:8px 0 0;color:var(--muted)}.tag{font:12px ui-monospace,monospace;color:var(--orange);text-transform:uppercase}.pass{color:var(--green)}.notice{border-left:3px solid var(--orange);padding:10px 18px;background:var(--panel);margin:26px 0}.diagram{overflow:auto;padding:24px;border:1px solid var(--line);background:var(--panel);font:14px/1.7 ui-monospace,monospace}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;padding:14px 12px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.07em}td:first-child{white-space:nowrap;font-weight:650}details{padding:17px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-size:18px;font-weight:650}details p{color:var(--muted)}code{font-family:ui-monospace,monospace;font-size:.9em}footer{margin-top:48px;color:var(--muted);font-size:13px}.muted{color:var(--muted)}@media(max-width:720px){.grid{grid-template-columns:1fr}main{padding:32px 18px}th,td{padding:10px 8px}.lede{font-size:19px}}
+main { overflow-wrap: anywhere; }
+h1, h2 { text-wrap: balance; }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+.diagram, .table { border-radius: 8px; overscroll-behavior-inline: contain; }
+.table table { min-width: 38rem; }
+.table tr > :first-child { position: sticky; left: 0; background: var(--panel); }
+@media (max-width: 600px) {
+  main { padding: 28px 16px 48px; }
+  .card, .diagram { padding: 16px; }
+  .lede { font-size: 18px; line-height: 1.45; }
+  summary { min-height: 44px; }
+}
 </style>
 </head>
 <body><main>
@@ -18,7 +30,7 @@
 <section class="card"><span class="tag">Demo 03</span><h3>Act as you</h3><p>Use a persistent profile, native Chromium actor tools and tools the page registers through WebMCP.</p></section>
 </div>
 <h2>The architecture</h2>
-<pre class="diagram">LLM / command line
+<pre class="diagram" role="region" tabindex="0" aria-label="Architecture">LLM / command line
         |
   dub serve :7777/mcp        persistent session; incur schemas
         |
@@ -40,7 +52,7 @@
 <details open><summary>Existing virtual time does not establish tab isolation</summary><p>The current controller is tied to a thread scheduler; its coordinator installs a process-wide clock override. The planned fork needs page-owned timer domains, coherent performance/animation clocks, and context-aware V8 Date handling. The early spike must freeze one of two tabs sharing a renderer and prove the other still advances normally.</p></details>
 <details><summary>WebMCP discovery and invocation have lifecycles</summary><p>At this source revision there is no WebMCP <code>listTools</code> command. Enabling the domain emits tool registration events. Invocation returns an ID before the tool response arrives. Dub needs a live, frame-aware catalog and completion/cancellation handling; returning an invocation ID is not tool completion.</p></details>
 <h2>Build in this order</h2>
-<div class="table"><table>
+<div class="table" role="region" tabindex="0" aria-label="Build stages"><table>
 <thead><tr><th>Stage</th><th>Deliverable</th><th>Gate to continue</th></tr></thead>
 <tbody>
 <tr><td>A · Native slice</td><td>GN/startup integration, status, tabs, one actor click</td><td>Actual MCP client reaches a compiled fork through the real addon and produces a native page interaction.</td></tr>
@@ -52,7 +64,7 @@
 <tr><td>G · Launch</td><td>Three demos, concise README, video/screenshots and tweet draft</td><td>Every claim has a matching receipt from the distributable build.</td></tr>
 </tbody></table></div>
 <h2>What has evidence today</h2>
-<div class="table"><table><thead><tr><th>Layer</th><th>Status</th><th>Evidence / remaining work</th></tr></thead><tbody>
+<div class="table" role="region" tabindex="0" aria-label="Implementation status"><table><thead><tr><th>Layer</th><th>Status</th><th>Evidence / remaining work</th></tr></thead><tbody>
 <tr><td>C ABI / N-API</td><td class="pass">Compiled; tests pass</td><td>Framing, fragmented UTF-8, concurrency, deadlines, invalid input and truncated/oversized responses.</td></tr>
 <tr><td>SDK / incur MCP</td><td class="pass">Fixture integration passes</td><td>Real MCP client calls incur, the typed SDK and compiled addon. Browser side is explicitly a protocol fixture.</td></tr>
 <tr><td>Chromium overlay</td><td>Draft</td><td>Native listener/dispatcher source exists. GN integration, compile and runtime verification remain.</td></tr>

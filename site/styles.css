@@ -5,7 +5,7 @@
   --ink: #141413;
   --fg: #141413;
   --muted: #57534e;
-  --subtle: #78716c;
+  --subtle: #68625d;
   --border: #e7e5e4;
   --line: #e7e5e4;
   --accent: #b91c1c;
@@ -26,7 +26,7 @@
     --ink: #f5f5f4;
     --fg: #f5f5f4;
     --muted: #a8a29e;
-    --subtle: #78716c;
+    --subtle: #a19892;
     --border: #292524;
     --line: #292524;
     --accent: #f87171;
@@ -44,7 +44,7 @@
   --ink: #f5f5f4;
   --fg: #f5f5f4;
   --muted: #a8a29e;
-  --subtle: #78716c;
+  --subtle: #a19892;
   --border: #292524;
   --line: #292524;
   --accent: #f87171;
@@ -180,7 +180,8 @@ html {
 
 body {
   margin: 0;
-  padding: 0 24px 96px;
+  padding: 0 clamp(16px, 4vw, 24px) 96px;
+  overflow-wrap: anywhere;
 }
 
 .wrap {
@@ -191,6 +192,7 @@ body {
 /* Header */
 header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -221,6 +223,7 @@ header {
 
 nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 20px;
   font-size: 14px;
@@ -232,6 +235,13 @@ nav a {
 }
 
 nav a:hover,
+nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--accent);
+  color: var(--ink);
+}
+
 nav a[aria-current="page"] {
   color: var(--ink);
   font-weight: 600;
@@ -273,6 +283,7 @@ nav a[aria-current="page"] {
 
 .persona-bar {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 3px;
   border-radius: 8px;
@@ -343,7 +354,7 @@ nav a[aria-current="page"] {
 
 .persona-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 12px;
   margin-top: 12px;
 }
@@ -402,7 +413,7 @@ nav a[aria-current="page"] {
 
 .audit-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 10px;
   margin: 20px 0 6px;
 }
@@ -434,6 +445,7 @@ nav a[aria-current="page"] {
 h1 {
   font-size: clamp(28px, 4.5vw, 38px);
   line-height: 1.15;
+  text-wrap: balance;
   letter-spacing: -0.03em;
   font-weight: 700;
   margin: 0 0 18px;
@@ -598,7 +610,6 @@ pre code {
   padding: 3px 8px;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.12s ease;
 }
 
 .code-block:hover .copy-btn,
@@ -782,4 +793,84 @@ footer {
   td:first-child {
     white-space: normal;
   }
+}
+
+/* Shared navigation and focus states for the home page and generated reports. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+:focus-visible,
+.wiki-shell .wiki-search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+:where(pre, .arch-diagram, .table-wrap, .wiki-table-wrap) {
+  overscroll-behavior-inline: contain;
+  scrollbar-color: var(--subtle) var(--code-bg);
+}
+
+.epoch-body,
+.wiki-shell > *,
+.factory-head-title {
+  min-width: 0;
+}
+
+.timeline .commit-pill {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.timeline .commit-pill .ctitle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.wiki-shell .wiki-nav-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+:root[data-theme="light"] .lh-pass { color: #116232; }
+:root[data-theme="light"] .lh-warn { color: #854300; }
+:root[data-theme="light"] .lh-fail { color: #a5241d; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .copy-btn, .persona-btn, .theme-btn, nav a {
+    transition: color 140ms ease, opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lh-gauges .lh-gauge-card,
+  .lh-gauges .lh-gauge-card:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+@media (hover: none) {
+  .copy-btn { opacity: 1; }
+  .code-block:has(.copy-btn) pre { padding-top: 54px; }
+}
+
+@media (pointer: coarse) {
+  button, nav a {
+    min-height: 44px;
+  }
+
+  nav a {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .factory-head-title { flex-wrap: wrap; }
+  .wiki-shell .wiki-sidebar { max-height: 42dvh; overflow-y: auto; }
+  .wiki-shell .wiki-article,
+  .timeline .epoch-body { padding: 16px; }
+  .wiki-shell .wiki-search { font-size: 1rem; }
+  .timeline .commit-pill .ctitle { width: 100%; }
+  .timeline .epoch-date { margin-left: 0; }
 }
