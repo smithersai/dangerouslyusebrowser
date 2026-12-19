@@ -1,6 +1,25 @@
 # Dub (DangerouslyUseBrowser)
 
-A real Chromium `157.0.8082.0` fork that gives agents direct access to browser internals through native C++20 N-API bindings, single-use sandbox authentication, QuickJS plugins, and an [incur](https://github.com/wevm/incur) MCP server. Built publicly on [Smithers Cloud](https://smithers.sh/smithersai/dangerouslyusebrowser).
+<pre align="center">
+███████╗███╗   ███╗██╗████████╗██╗  ██╗███████╗██████╗ ███████╗
+██╔════╝████╗ ████║██║╚══██╔══╝██║  ██║██╔════╝██╔══██╗██╔════╝
+███████╗██╔████╔██║██║   ██║   ███████║█████╗  ██████╔╝███████╗
+╚════██║██║╚██╔╝██║██║   ██║   ██╔══██║██╔══╝  ██╔══██╗╚════██║
+███████║██║ ╚═╝ ██║██║   ██║   ██║  ██║███████╗██║  ██║███████║
+╚══════╝╚═╝     ╚═╝╚═╝   ╚═╝   ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚══════╝
+</pre>
+
+<p align="center"><strong>Give coding agents access to Chromium internals through MCP.</strong></p>
+
+<p align="center">
+  <a href="#use-dub-from-a-coding-agent">Use Dub from a coding agent</a> ·
+  <a href="#verified-capabilities">Verified capabilities</a> ·
+  <a href="docs/first-build.md">First build</a>
+</p>
+
+## Overview
+
+Dub is a fork of Chromium `157.0.8082.0`. Agents can inspect network activity and control tabs through an [incur](https://github.com/wevm/incur) MCP server. Dub connects the server to browser internals through native C++20 N-API bindings and supports QuickJS plugins and single-use sandbox authentication. Built publicly on [Smithers Cloud](https://smithers.sh/smithersai/dangerouslyusebrowser).
 
 ```
 Agent -> One-Time Auth -> dub serve /mcp -> QuickJS + incur -> C++20 N-API -> Forked Chromium 157
