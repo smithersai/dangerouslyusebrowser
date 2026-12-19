@@ -1,3 +1,4 @@
 wrangler.jsonc
 .assetsignore
 .wrangler
+sync-paper.mjs

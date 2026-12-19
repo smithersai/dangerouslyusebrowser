@@ -33,7 +33,7 @@
         <span>Chromium 157.0.8082.0 fork &middot; Built publicly on Smithers Cloud &middot; v0.1.0-alpha.1</span>
       </div>
 
-      <h1>Chromium internals, exposed directly to agents.</h1>
+      <h1>Give agents direct access to Chromium internals.</h1>
 
       <p class="lead">
         <strong>Dub (DangerouslyUseBrowser)</strong> is a real Chromium 157 fork with native C++20 N-API bindings, an
@@ -111,7 +111,7 @@
         </svg>
       </div>
 
-      <p class="note">
+      <p class="note warning">
         <strong>Why &ldquo;dangerously&rdquo;:</strong> Dub runs without confirmation prompts. It defaults to a separate persistent profile and a loopback listener (<code>127.0.0.1</code>), supports single-use sandbox tokens for cloud agents, and can attach to a real signed-in profile with that profile&rsquo;s authority.
       </p>
 
