@@ -341,20 +341,23 @@ export class SmithersCodeRuntime {
       }
     }
 
-    const queuedAt = Date.now();
+    const deadline = performance.now() + timeoutMs;
     const earlier = active.tail;
     let leave!: () => void;
     const left = new Promise<void>(resolve => { leave = resolve; });
     active.tail = earlier.then(() => left);
     try {
-      if (!(await arrivesWithin(earlier, timeoutMs))) {
+      const arrived = await arrivesWithin(earlier, timeoutMs);
+      // A blocked event loop can resume this promise before delivering the timeout.
+      const remainingMs = Math.ceil(deadline - performance.now());
+      if (!arrived || remainingMs <= 0) {
         return refuse('realm_busy', `Realm "${realmId}" was still running earlier cells after ${timeoutMs}ms; another realm can run alongside it`);
       }
       if (active.reset) {
         return refuse('realm_reset', `Realm "${realmId}" was reset before this cell could run`);
       }
       active.running = turn;
-      return await cell(active, turn, Math.max(1, timeoutMs - (Date.now() - queuedAt)));
+      return await cell(active, turn, remainingMs);
     } finally {
       if (active.running === turn) {
         active.running = undefined;

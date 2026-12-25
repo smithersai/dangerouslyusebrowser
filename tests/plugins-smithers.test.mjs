@@ -720,6 +720,22 @@ test('a cell waiting for its realm spends its own timeout and never runs late', 
   const next = await rt.code.evaluate('ran.push("next"); ctx.done(ran);', { realmId: 'r' });
   assert.deepEqual([next.output, next.frame], [['next'], 2]);
 
+  // A synchronous flow can hold the event loop past the deadline. Promise callbacks then run before timers.
+  rt.code.registerFlow({
+    name: 'test.block',
+    description: 'Hold the event loop until the queued cell expires',
+    handler: async () => {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 650);
+      return null;
+    },
+  });
+  const blocking = rt.code.evaluate('await ctx.call("test.block", {}); ctx.done("held");', { realmId: 'r' });
+  const expired = await rt.code.evaluate('ran.push("expired"); ctx.done("late");', { realmId: 'r', timeoutMs: 500 });
+  assert.equal((await blocking).output, 'held');
+  assert.equal(expired.error?.code, 'realm_busy');
+  const unchanged = await rt.code.evaluate('ctx.done(ran);', { realmId: 'r' });
+  assert.deepEqual([unchanged.output, unchanged.frame], [['next'], 4]);
+
   // A cell that does get its turn has only the rest of its timeout left: it ends near 1000 ms, not 800 + 1000.
   const second = rt.code.evaluate('await ctx.call("test.sleep", { ms: 800 }); ctx.done("held");', { realmId: 'r' });
   const queuedAt = Date.now();
