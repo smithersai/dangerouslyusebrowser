@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import * as Cell from '@smthrs/harness/Cell';
 import * as QuickJSSandbox from '@smthrs/harness/QuickJSSandbox';
@@ -23,7 +24,7 @@ export type CodeEvalOptions = {
   language?: 'typescript' | 'javascript';
   /** Optional event payload injected as `const event = <json>;` for trigger cells. */
   event?: Record<string, unknown>;
-  /** Whole-evaluation wall-clock timeout in milliseconds (default 30000). */
+  /** Whole-evaluation wall-clock timeout in milliseconds, including time queued for the realm (default 30000). */
   timeoutMs?: number;
   /** Maximum number of ctx.call() invocations in this cell (default 64). */
   maxCalls?: number;
@@ -40,11 +41,28 @@ export type CodeEvalResult = {
   error?: { code: string; message: string };
 };
 
+/** One cell's turn in a realm; `caller` is the cell whose ctx.call() started it, if any. */
+type CellTurn = { caller?: CellTurn };
+
+/** A QuickJS realm holds the state of a single frame, so its cells take turns. */
 type ActiveRealm = {
-  realm: Sandbox.Realm;
-  scope: Scope.Closeable;
+  /** Set by the first cell to run, and still absent if opening failed. */
+  opened?: { realm: Sandbox.Realm; scope: Scope.Closeable };
   frame: number;
+  running?: CellTurn;
+  /** Set by resetRealm(): the running cell winds down, and nothing else starts here. */
+  reset?: boolean;
+  /** Settles once every cell queued so far has left the realm. */
+  tail: Promise<void>;
 };
+
+/** Whether `turn` arrives before `ms` runs out. */
+function arrivesWithin(turn: Promise<void>, ms: number): Promise<boolean> {
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, ms, false);
+    void turn.then(() => { clearTimeout(timer); resolve(true); });
+  });
+}
 
 function makeFlowProjection(name: string, description: string): Cell.FlowProjection {
   return new Cell.FlowProjection({
@@ -67,6 +85,8 @@ type SandboxInstance = Effect.Success<typeof QuickJSSandbox.make>;
 export class SmithersCodeRuntime {
   private sandboxPromise?: Promise<SandboxInstance>;
   private realms = new Map<string, ActiveRealm>();
+  /** The cell whose ctx.call() handler is executing, so that no cell can queue behind itself. */
+  private callers = new AsyncLocalStorage<CellTurn>();
   private extraFlows = new Map<string, CodeFlowDescriptor>();
 
   constructor(
@@ -276,9 +296,7 @@ export class SmithersCodeRuntime {
     return out;
   }
 
-  private async getOrCreateRealm(realmId: string, projections: Record<string, Cell.FlowProjection>): Promise<ActiveRealm> {
-    const existing = this.realms.get(realmId);
-    if (existing) return existing;
+  private async openRealm(projections: Record<string, Cell.FlowProjection>): Promise<NonNullable<ActiveRealm['opened']>> {
     const sandbox = await this.getSandbox();
     const scope = Effect.runSync(Scope.make());
     const realm = (await Effect.runPromise(
@@ -294,26 +312,86 @@ export class SmithersCodeRuntime {
         },
       }).pipe(Scope.provide(scope))
     )) as Sandbox.Realm;
-    const active: ActiveRealm = { realm, scope, frame: 0 };
-    this.realms.set(realmId, active);
-    return active;
+    return { realm, scope };
   }
 
+  private async disposeRealm(active: ActiveRealm): Promise<void> {
+    if (!active.opened) return;
+    await Effect.runPromise(Scope.close(active.opened.scope, { _tag: 'Success', value: undefined } as never)).catch(() => {});
+  }
+
+  /**
+   * Runs `cell` once every cell queued earlier has left the realm. The wait is charged to `timeoutMs`,
+   * because a paused browser callback has a deadline of its own and a late decision reaches nobody.
+   */
+  private async takeTurn(
+    realmId: string,
+    timeoutMs: number,
+    cell: (active: ActiveRealm, turn: CellTurn, remainingMs: number) => Promise<CodeEvalResult>
+  ): Promise<CodeEvalResult> {
+    const active: ActiveRealm = this.realms.get(realmId) ?? { frame: 0, tail: Promise.resolve() };
+    this.realms.set(realmId, active);
+    const refuse = (code: string, message: string): CodeEvalResult =>
+      ({ ok: false, realmId, frame: active.frame, outcome: 'rejected', prints: '', bindings: [], error: { code, message } });
+
+    const turn: CellTurn = { caller: this.callers.getStore() };
+    for (let caller = turn.caller; caller; caller = caller.caller) {
+      if (caller === active.running) {
+        return refuse('realm_reentrant', `Realm "${realmId}" is still running the cell that made this call; use another realm`);
+      }
+    }
+
+    const queuedAt = Date.now();
+    const earlier = active.tail;
+    let leave!: () => void;
+    const left = new Promise<void>(resolve => { leave = resolve; });
+    active.tail = earlier.then(() => left);
+    try {
+      if (!(await arrivesWithin(earlier, timeoutMs))) {
+        return refuse('realm_busy', `Realm "${realmId}" was still running earlier cells after ${timeoutMs}ms; another realm can run alongside it`);
+      }
+      if (active.reset) {
+        return refuse('realm_reset', `Realm "${realmId}" was reset before this cell could run`);
+      }
+      active.running = turn;
+      return await cell(active, turn, Math.max(1, timeoutMs - (Date.now() - queuedAt)));
+    } finally {
+      if (active.running === turn) {
+        active.running = undefined;
+        if (active.reset) await this.disposeRealm(active);
+      }
+      leave();
+    }
+  }
+
+  /**
+   * Drops a realm at once. Its running cell may finish but gets no further ctx.call(), and disposes of
+   * the realm on its way out: QuickJS aborts when a realm is freed under a live cell.
+   */
   async resetRealm(realmId = 'default'): Promise<boolean> {
     const existing = this.realms.get(realmId);
     if (!existing) return false;
     this.realms.delete(realmId);
-    await Effect.runPromise(Scope.close(existing.scope, { _tag: 'Success', value: undefined } as never)).catch(() => {});
+    existing.reset = true;
+    if (!existing.running) await this.disposeRealm(existing);
     return true;
   }
 
   listRealms(): Array<{ realmId: string; frames: number }> {
-    return [...this.realms.entries()].map(([realmId, r]) => ({ realmId, frames: r.frame }));
+    return [...this.realms.entries()].filter(([, r]) => r.opened).map(([realmId, r]) => ({ realmId, frames: r.frame }));
   }
 
-  private createCallHandler(flows: Map<string, CodeFlowDescriptor>): Sandbox.Handler {
+  private createCallHandler(flows: Map<string, CodeFlowDescriptor>, active: ActiveRealm, turn: CellTurn): Sandbox.Handler {
     return invocation =>
       Effect.promise(async () => {
+        if (active.reset) {
+          return {
+            outcome: 'failure',
+            code: 'flow_withheld',
+            message: 'The realm was reset while this cell was running',
+            value: null,
+          } as Cell.CallResult;
+        }
         const flow = flows.get(invocation.flow);
         if (!flow) {
           return {
@@ -328,7 +406,7 @@ export class SmithersCodeRuntime {
             invocation.input && typeof invocation.input === 'object' && !Array.isArray(invocation.input)
               ? (invocation.input as Record<string, unknown>)
               : { value: invocation.input };
-          const result = await flow.handler(inputObj);
+          const result = await this.callers.run(turn, () => flow.handler(inputObj));
           const safeJson = result === undefined ? null : JSON.parse(JSON.stringify(result));
           return { outcome: 'success', value: safeJson as Schema.Json } as Cell.CallResult;
         } catch (err) {
@@ -413,29 +491,30 @@ export class SmithersCodeRuntime {
 
   async evaluate(code: string, opts: CodeEvalOptions = {}): Promise<CodeEvalResult> {
     const realmId = opts.realmId ?? 'default';
-    const flows = this.buildFlowMap();
-    const projections = this.buildProjections(flows);
-    const active = await this.getOrCreateRealm(realmId, projections);
-    active.frame += 1;
-
+    const timeoutMs = Math.min(Math.max(opts.timeoutMs ?? 30_000, 500), 120_000);
     const prefix = opts.event !== undefined ? `var event = ${JSON.stringify(opts.event)};\n` : '';
     const source = Cell.source(`${prefix}${code}`, opts.language ?? 'typescript');
-    const timeoutMs = Math.min(Math.max(opts.timeoutMs ?? 30_000, 500), 120_000);
-    const frameResult = await Effect.runPromise(
-      active.realm.evaluate({
-        cell: source,
-        flows: projections,
-        frame: active.frame,
-        call: this.createCallHandler(flows),
-        limits: {
-          calls: opts.maxCalls ?? 64,
-          totalMs: timeoutMs,
-          callMs: Math.min(timeoutMs, 30_000),
-        },
-      })
-    );
 
-    return this.formatEvalResult(realmId, active.frame, frameResult);
+    return this.takeTurn(realmId, timeoutMs, async (active, turn, remainingMs) => {
+      const flows = this.buildFlowMap();
+      const projections = this.buildProjections(flows);
+      active.opened ??= await this.openRealm(projections);
+      active.frame += 1;
+      const frameResult = await Effect.runPromise(
+        active.opened.realm.evaluate({
+          cell: source,
+          flows: projections,
+          frame: active.frame,
+          call: this.createCallHandler(flows, active, turn),
+          limits: {
+            calls: opts.maxCalls ?? 64,
+            totalMs: remainingMs,
+            callMs: Math.min(remainingMs, 30_000),
+          },
+        })
+      );
+      return this.formatEvalResult(realmId, active.frame, frameResult);
+    });
   }
 
   async close() {

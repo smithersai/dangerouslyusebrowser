@@ -96,7 +96,7 @@ npm ci
 npm run build:native
 npm run typecheck
 npm run build
-npm test                                   # 83 host-side tests
+npm test                                   # 88 host-side tests
 npm run test:fuzz                          # seeded adversarial and model-based fuzz suites
 npm run bench                              # benchmarks with zero-tolerance parity gate (-- --smoke for CI)
 lake --dir verify/lean build               # Lean 4.35.0 proofs + oracle executable
