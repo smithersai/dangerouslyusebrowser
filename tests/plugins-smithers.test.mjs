@@ -652,3 +652,145 @@ test('One-shot triggers and agent.turn code cells dispose ephemeral QuickJS real
     ['keeper']
   );
 });
+
+async function pushAndCollect(fx, ruleId, ids) {
+  for (const id of ids) {
+    fx.pushFrame({
+      protocol: 1, type: 'callback', callbackId: id, kind: 'net.request', deadlineMs: 5000,
+      data: { ruleId, url: `https://app.acme.test/${id}` },
+    });
+  }
+  for (let i = 0; i < 120 && !ids.every(id => fx.callbackReplies.has(id)); i++) await new Promise(r => setTimeout(r, 25));
+  return ids.map(id => fx.callbackReplies.get(id));
+}
+
+/** A runtime with a `test.sleep` flow, so a cell can hold its realm for a known time. */
+function sleepingRuntime(t, sock = '/nonexistent/dub.sock') {
+  const rt = new DubRuntime(new Browser(new NativeBridge(sock, 5000)));
+  t.after(() => rt.close());
+  rt.code.registerFlow({
+    name: 'test.sleep',
+    description: 'Resolve after { ms }',
+    handler: i => new Promise(r => setTimeout(r, Number(i.ms), null)),
+  });
+  return rt;
+}
+
+test('simultaneous callbacks to one code trigger are each decided from their own event', async t => {
+  const fx = await startFixtureSocket(t);
+  const rt = new DubRuntime(new Browser(new NativeBridge(fx.sock, 5000)));
+  t.after(() => rt.close());
+  const trig = await rt.triggers.register({
+    on: 'net.request',
+    match: '*',
+    mode: 'code',
+    failOpen: false,
+    code: 'await ctx.call("dub.tabs.list", {}); ctx.done({ action: "mock", status: 200, body: event.url });',
+  });
+  // The first burst also races to open the realm; the second finds it warm.
+  for (const ids of [['cold-0', 'cold-1', 'cold-2', 'cold-3'], ['warm-0', 'warm-1', 'warm-2', 'warm-3']]) {
+    const replies = await pushAndCollect(fx, trig.networkRuleId, ids);
+    assert.deepEqual(replies, ids.map(id => ({ action: 'mock', status: 200, body: `https://app.acme.test/${id}` })));
+  }
+  assert.deepEqual(rt.triggers.getHistory().map(h => h.error), Array(8).fill(undefined));
+});
+
+test('cells sharing a realm take turns while other realms keep running', async t => {
+  const rt = sleepingRuntime(t);
+  const order = [];
+  const run = (name, realmId, ms) =>
+    rt.code.evaluate(`var ${name} = "${name}"; await ctx.call("test.sleep", { ms: ${ms} }); ctx.done(${name});`, { realmId })
+      .then(res => { order.push(name); return [res.output, res.frame]; });
+
+  const results = await Promise.all([run('a', 'shared', 300), run('b', 'shared', 1), run('c', 'shared', 1), run('d', 'other', 1)]);
+  assert.deepEqual(results, [['a', 1], ['b', 2], ['c', 3], ['d', 1]]);
+  assert.deepEqual(order, ['d', 'a', 'b', 'c']);
+  const seen = await rt.code.evaluate('ctx.done([a, b, c]);', { realmId: 'shared' });
+  assert.deepEqual(seen.output, ['a', 'b', 'c']);
+});
+
+test('a cell waiting for its realm spends its own timeout and never runs late', async t => {
+  const rt = sleepingRuntime(t);
+  const holder = rt.code.evaluate('var ran = []; await ctx.call("test.sleep", { ms: 1200 }); ctx.done("held");', { realmId: 'r' });
+  const started = Date.now();
+  const late = await rt.code.evaluate('ran.push("late"); ctx.done("late");', { realmId: 'r', timeoutMs: 500 });
+  assert.equal(late.error?.code, 'realm_busy');
+  assert.ok(Date.now() - started < 1100, 'the wait outlived the timeout');
+  assert.equal((await holder).output, 'held');
+  const next = await rt.code.evaluate('ran.push("next"); ctx.done(ran);', { realmId: 'r' });
+  assert.deepEqual([next.output, next.frame], [['next'], 2]);
+
+  // A synchronous flow can hold the event loop past the deadline. Promise callbacks then run before timers.
+  rt.code.registerFlow({
+    name: 'test.block',
+    description: 'Hold the event loop until the queued cell expires',
+    handler: async () => {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 650);
+      return null;
+    },
+  });
+  const blocking = rt.code.evaluate('await ctx.call("test.block", {}); ctx.done("held");', { realmId: 'r' });
+  const expired = await rt.code.evaluate('ran.push("expired"); ctx.done("late");', { realmId: 'r', timeoutMs: 500 });
+  assert.equal((await blocking).output, 'held');
+  assert.equal(expired.error?.code, 'realm_busy');
+  const unchanged = await rt.code.evaluate('ctx.done(ran);', { realmId: 'r' });
+  assert.deepEqual([unchanged.output, unchanged.frame], [['next'], 4]);
+
+  // A cell that does get its turn has only the rest of its timeout left: it ends near 1000 ms, not 800 + 1000.
+  const second = rt.code.evaluate('await ctx.call("test.sleep", { ms: 800 }); ctx.done("held");', { realmId: 'r' });
+  const queuedAt = Date.now();
+  await rt.code.evaluate('await ctx.call("test.sleep", { ms: 3000 });', { realmId: 'r', timeoutMs: 1000 });
+  assert.ok(Date.now() - queuedAt < 1500, 'the timeout restarted when the cell left the queue');
+  assert.equal((await second).output, 'held');
+});
+
+test('a cell that calls back into its own realm is refused at once, but only while it runs', async t => {
+  const fx = await startFixtureSocket(t);
+  const rt = sleepingRuntime(t, fx.sock);
+  rt.code.registerFlow({
+    name: 'test.nested',
+    description: 'Evaluate a cell in { realmId }',
+    handler: i => rt.code.evaluate('ctx.done("inner");', { realmId: String(i.realmId) }),
+  });
+  const started = Date.now();
+  const outer = await rt.code.evaluate(
+    `const own = await ctx.call("test.nested", { realmId: "r" });
+     const other = await ctx.call("test.nested", { realmId: "elsewhere" });
+     ctx.done([own.error.code, other.output]);`,
+    { realmId: 'r' }
+  );
+  assert.deepEqual(outer.output, ['realm_reentrant', 'inner'], JSON.stringify(outer));
+  assert.ok(Date.now() - started < 5000, 'the nested cell waited for its own caller');
+
+  // This cell opens the event stream, so its callbacks inherit the cell's async context for good.
+  const setup = await rt.code.evaluate(
+    `const trig = await ctx.call("dub.triggers.register", {
+       on: "net.request", mode: "code", failOpen: false, realmId: "r",
+       code: 'ctx.done({ action: "mock", body: event.url });',
+     });
+     ctx.done(trig.networkRuleId);`,
+    { realmId: 'r' }
+  );
+  assert.equal(setup.ok, true, JSON.stringify(setup));
+  const replies = await pushAndCollect(fx, setup.output, ['later-0', 'later-1']);
+  assert.deepEqual(replies.map(r => r?.body), ['https://app.acme.test/later-0', 'https://app.acme.test/later-1']);
+});
+
+test('resetting a busy realm winds down its cell and refuses the cells queued behind it', async t => {
+  const rt = sleepingRuntime(t);
+  await rt.code.evaluate('var stale = true; ctx.done(stale);', { realmId: 'r' });
+  const running = rt.code.evaluate(
+    `const first = await ctx.call("test.sleep", { ms: 200 });
+     const second = await ctx.call("test.sleep", { ms: 1 });
+     ctx.done([first, second.error.code]);`,
+    { realmId: 'r' }
+  );
+  const queued = rt.code.evaluate('ctx.done("queued");', { realmId: 'r' });
+  await rt.code.evaluate('await ctx.call("test.sleep", { ms: 50 }); ctx.done("waited");', { realmId: 'timer' });
+
+  assert.equal(await rt.code.resetRealm('r'), true);
+  const fresh = await rt.code.evaluate('ctx.done(typeof stale);', { realmId: 'r' });
+  assert.deepEqual([fresh.output, fresh.frame], ['undefined', 1]);
+  assert.deepEqual((await running).output, [null, 'flow_withheld']);
+  assert.equal((await queued).error?.code, 'realm_reset');
+});
