@@ -1,0 +1,63 @@
+{
+  "command": {
+    "path": "src/commands.ts, line 370 (line breaks added)",
+    "file": "src/commands.ts",
+    "lines": [
+      "clock.command('advance', { description: 'Advance virtual time by a duration',",
+      "  options: z.object({ tab, by: z.string() }),",
+      "  run: c => browser.advance(c.options.tab, duration(c.options.by)) });"
+    ]
+  },
+  "duration": {
+    "path": "src/browser.ts, from duration()",
+    "file": "src/browser.ts",
+    "lines": [
+      "const match = /^(\\d+(?:\\.\\d+)?)(ms|s|m|h|d)$/.exec(value);",
+      "const scale: Record<string, number> = { ms: 1, s: 1000, m: 60000, h: 3600000, d: 86400000 };",
+      "const milliseconds = Number(match[1]) * scale[match[2]!]!;"
+    ],
+    "separate": true
+  },
+  "transfer": {
+    "path": "native/dub.cc, ConnectAndExchange()",
+    "file": "native/dub.cc",
+    "lines": [
+      "if (!Transfer(socket.fd, &length, sizeof(length), true, deadline, problem) ||",
+      "    !Transfer(socket.fd, const_cast<char*>(request), request_size, true, deadline, problem) ||",
+      "    !Transfer(socket.fd, &length, sizeof(length), false, deadline, problem)) return -1;"
+    ]
+  },
+  "mojom": {
+    "path": "chromium/overlay/chrome/common/dub_frame.mojom",
+    "file": "chromium/overlay/chrome/common/dub_frame.mojom",
+    "lines": [
+      "ClockControl(string op, int64 epoch_ms, int64 delta_ms, uint32 frames)",
+      "    => (ClockState state);"
+    ]
+  },
+  "drain": {
+    "path": "dub_page_clock.cc, DrainDueTimers()",
+    "file": "chromium/overlay/third_party/blink/renderer/core/page/dub_page_clock.cc",
+    "lines": [
+      "state_->AdvanceTo(fire_time);",
+      "++fired;",
+      "if (timer) {",
+      "  timer->FireFromDubClock();",
+      "  RunMicrotasks();",
+      "}"
+    ]
+  },
+  "v8": {
+    "path": "Patch 0004, added to V8’s JSDate::CurrentTimeValue()",
+    "file": "chromium/patches/0004-milestone-3-per-tab-clock.patch",
+    "patch": true,
+    "lines": [
+      "if (auto cb = isolate->dub_clock_time_millis_callback()) {",
+      "  int64_t override_ms = 0;",
+      "  if (cb(reinterpret_cast<v8::Isolate*>(isolate), &override_ms)) {",
+      "    return override_ms;",
+      "  }",
+      "}"
+    ]
+  }
+}

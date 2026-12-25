@@ -1,0 +1,65 @@
+WEBVTT
+
+1
+00:00:00.300 --> 00:00:04.000
+Dub is a Chromium fork that gives coding agents control of a browser.
+
+2
+00:00:04.000 --> 00:00:07.800
+This is where it stands on 25 December 2026, from dated sources.
+
+3
+00:00:08.200 --> 00:00:13.200
+An agent connects over MCP. Dub passes each request through a native bridge into its own Chromium build.
+
+4
+00:00:13.200 --> 00:00:18.800
+It documents three main workflows: rewriting network traffic, controlling a tab’s clock, and acting in a profile.
+
+5
+00:00:19.200 --> 00:00:25.000
+The design landed on 30 September. By 23 November the fork compiled and passed its real-browser suites.
+
+6
+00:00:25.000 --> 00:00:30.800
+Alpha assets, proofs and a safety audit followed. The current main dates from 18 December.
+
+7
+00:00:31.200 --> 00:00:36.800
+Host-side tests grew from 13 to 83. We ran all 83 on 25 December, and they passed.
+
+8
+00:00:36.800 --> 00:00:42.800
+The browser itself has older evidence. Its suites have not been repeated since the 6 December changes.
+
+9
+00:00:43.200 --> 00:00:48.600
+Nobody can measure adoption from npm, because the package is not published there.
+
+10
+00:00:48.600 --> 00:00:54.800
+We could not read GitHub stars, issues or release downloads. We found no published user count.
+
+11
+00:00:55.200 --> 00:01:00.200
+Trying it takes a source checkout, a Linux x86-64 machine and a Chromium build.
+
+12
+00:01:00.200 --> 00:01:04.800
+The alpha release does not include the compiled browser.
+
+13
+00:01:05.200 --> 00:01:11.200
+Alternatives are easy to install and ship often: agent-browser had 15 stable releases in 90 days.
+
+14
+00:01:11.200 --> 00:01:17.800
+Dub trades that ease for deeper access. It changes Chromium instead of driving a stock browser.
+
+15
+00:01:18.200 --> 00:01:22.600
+Watch for a browser archive, a fresh browser test run and an npm package.
+
+16
+00:01:22.600 --> 00:01:26.800
+Each one would replace an unknown in this video with a fact.

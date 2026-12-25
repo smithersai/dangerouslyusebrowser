@@ -1,0 +1,52 @@
+{
+  "window": [
+    "2026-09-26",
+    "2026-12-24"
+  ],
+  "packages": [
+    {
+      "name": "agent-browser",
+      "published": true,
+      "latest": "0.45.1",
+      "latestDate": "2026-12-15",
+      "stableReleasesInWindow": 15,
+      "description": "Browser automation CLI for AI agents"
+    },
+    {
+      "name": "puppeteer",
+      "published": true,
+      "latest": "26.3.0",
+      "latestDate": "2026-12-17",
+      "stableReleasesInWindow": 12,
+      "description": "A high-level API to control headless Chrome over the DevTools Protocol"
+    },
+    {
+      "name": "playwright",
+      "published": true,
+      "latest": "1.66.1",
+      "latestDate": "2026-12-17",
+      "stableReleasesInWindow": 7,
+      "description": "A high-level API to automate web browsers"
+    },
+    {
+      "name": "chrome-devtools-mcp",
+      "published": true,
+      "latest": "1.17.0",
+      "latestDate": "2026-12-17",
+      "stableReleasesInWindow": 7,
+      "description": "MCP server for Chrome DevTools"
+    },
+    {
+      "name": "@playwright/mcp",
+      "published": true,
+      "latest": "0.0.88",
+      "latestDate": "2026-12-17",
+      "stableReleasesInWindow": 6,
+      "description": "Playwright Tools for MCP"
+    },
+    {
+      "name": "dangerouslyusebrowser",
+      "published": false
+    }
+  ]
+}

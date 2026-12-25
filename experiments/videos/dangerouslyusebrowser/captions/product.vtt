@@ -1,0 +1,69 @@
+WEBVTT
+
+1
+00:00:00.300 --> 00:00:04.000
+You want an agent to use your browser without giving it everything.
+
+2
+00:00:04.000 --> 00:00:07.800
+Dub can issue a one-time key for that. Here is the full exchange.
+
+3
+00:00:08.200 --> 00:00:13.000
+Build Dub from source, set an owner token and start the server.
+
+4
+00:00:13.000 --> 00:00:18.800
+There is no published browser build, so a test fixture took the browser’s place in our run.
+
+5
+00:00:19.200 --> 00:00:23.600
+As the owner, mint a token for the agent. The secret appears once in the output.
+
+6
+00:00:23.600 --> 00:00:28.800
+It works one time, expires quickly, and marks the agent as untrusted.
+
+7
+00:00:29.200 --> 00:00:34.000
+The agent exchanges that token for a session token.
+
+8
+00:00:34.000 --> 00:00:38.800
+Its MCP client then sends the session token with every request.
+
+9
+00:00:39.200 --> 00:00:43.800
+Now call a tool. The agent asks to move a tab’s clock forward by 31 days.
+
+10
+00:00:43.800 --> 00:00:46.400
+The right number of milliseconds arrived.
+
+11
+00:00:46.400 --> 00:00:51.800
+In the real browser, freeze the tab’s clock before advancing it.
+
+12
+00:00:52.200 --> 00:00:58.000
+Next, ask for the owner’s browser profile. The server refuses, and the browser never sees the request.
+
+13
+00:00:58.000 --> 00:01:03.800
+This is not a read-only mode. The agent can still change pages with the tools it is allowed.
+
+14
+00:01:04.200 --> 00:01:08.400
+Finally, reuse the one-time token. The server answers with a conflict.
+
+15
+00:01:08.400 --> 00:01:12.800
+The owner’s audit log records the mint, the exchange and the rejected replay.
+
+16
+00:01:13.200 --> 00:01:18.000
+Four results tell you it worked: 200, the exact duration, 403 and 409.
+
+17
+00:01:18.000 --> 00:01:22.800
+What the page does next still needs a check in a real Dub browser.
