@@ -464,6 +464,70 @@ test('TypeScript code plugins load, hot-reload, add synthetic WebMCP & custom to
   assert.equal(fx.scripts.size, 0);
 });
 
+test('Unloading a plugin keeps a same-named tool and flow that another plugin now owns', async t => {
+  const fx = await startFixtureSocket(t);
+  const rt = new DubRuntime(new Browser(new NativeBridge(fx.sock, 5000)));
+  t.after(() => rt.close());
+
+  const plugin = name => ({
+    name,
+    setup(dub) {
+      dub.tool({ name: 'shared.greet', description: `greet from ${name}`, run: () => ({ from: name }) });
+    },
+  });
+  const owners = () => rt.plugins.listCustomTools().map(x => `${x.name}@${x.pluginId}`);
+  const flow = () => rt.code.listFlows().find(f => f.name === 'plugin.shared.greet')?.description;
+
+  await rt.plugins.load(plugin('first'));
+  await rt.plugins.load(plugin('second'));
+  assert.deepEqual(owners(), ['shared.greet@second']);
+
+  await rt.plugins.unload('first');
+  assert.deepEqual(owners(), ['shared.greet@second']);
+  assert.equal(flow(), 'greet from second');
+  const call = await rt.plugins.invokeCustomOrSyntheticTool(1, 'https://app.acme.test/', 'shared.greet', {});
+  assert.deepEqual(call, { handled: true, result: { from: 'second' } });
+
+  await rt.plugins.unload('second');
+  assert.deepEqual(owners(), []);
+  assert.equal(flow(), undefined);
+});
+
+test('Navigation commands and dub.tabs.* flows send the same native parameters', async t => {
+  const calls = [];
+  const browser = new Browser({
+    call: async (method, params) => {
+      calls.push({ method, params });
+      return { id: 1 };
+    },
+  });
+  const rt = new DubRuntime(browser);
+  t.after(() => rt.close());
+  const cli = createCommands(browser, undefined, rt);
+
+  const cases = {
+    navigate: { tab: 1, url: 'https://app.acme.test/next', waitUntil: 'load' },
+    back: { tab: 1, waitUntil: 'commit' },
+    forward: { tab: 1, waitUntil: 'networkidle' },
+    reload: { tab: 1, ignoreCache: true, waitUntil: 'domcontentloaded' },
+  };
+  for (const [op, input] of Object.entries(cases)) {
+    calls.length = 0;
+    const res = await cli.fetch(
+      new Request(`http://dub.test/tabs/${op}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(input),
+      })
+    );
+    assert.equal(res.status, 200, await res.text());
+    const cell = await rt.code.evaluate(`ctx.done(await ctx.call("dub.tabs.${op}", ${JSON.stringify(input)}));`);
+    assert.equal(cell.ok, true, JSON.stringify(cell));
+    const expected = { method: `tabs.${op}`, params: input };
+    assert.deepEqual(calls, [expected, expected]);
+  }
+});
+
 test('BYO Agent HTTP webhook and CLI adapters work end-to-end', async t => {
   const fx = await startFixtureSocket(t);
   const browser = new Browser(new NativeBridge(fx.sock, 5000));

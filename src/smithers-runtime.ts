@@ -4,7 +4,7 @@ import * as QuickJSSandbox from '@smthrs/harness/QuickJSSandbox';
 import * as Sandbox from '@smthrs/harness/Sandbox';
 import { Effect, Option, Scope } from 'effect';
 import type { Schema } from 'effect';
-import type { Browser, NetworkRule } from './browser.js';
+import type { Browser, NetworkRule, WaitUntil } from './browser.js';
 import type { JevAskInput, JevClient } from './jev.js';
 import type { AgentBridge } from './agent-bridge.js';
 
@@ -107,7 +107,7 @@ export class SmithersCodeRuntime {
     add('dub.tabs.list', 'List all tabs with stable IDs', () => this.browser.tabs());
     add('dub.tabs.open', 'Open a tab: { url, waitUntil?, ephemeral? }', i =>
       this.browser.open(String(i.url ?? 'about:blank'), {
-        waitUntil: i.waitUntil as 'none' | 'commit' | 'domcontentloaded' | 'load' | 'networkidle' | undefined,
+        waitUntil: i.waitUntil as WaitUntil | undefined,
         ephemeral: Boolean(i.ephemeral),
       })
     );
@@ -115,13 +115,20 @@ export class SmithersCodeRuntime {
     add('dub.tabs.activate', 'Activate a tab: { tab }', i => this.browser.activate(Number(i.tab)));
     add('dub.tabs.navigate', 'Navigate a tab: { tab, url, waitUntil? }', i =>
       this.browser.navigate(Number(i.tab), String(i.url), {
-        waitUntil: i.waitUntil as 'none' | 'commit' | 'domcontentloaded' | 'load' | 'networkidle' | undefined,
+        waitUntil: i.waitUntil as WaitUntil | undefined,
       })
     );
-    add('dub.tabs.back', 'Navigate back: { tab, waitUntil? }', i => this.browser.back(Number(i.tab)));
-    add('dub.tabs.forward', 'Navigate forward: { tab, waitUntil? }', i => this.browser.forward(Number(i.tab)));
+    add('dub.tabs.back', 'Navigate back: { tab, waitUntil? }', i =>
+      this.browser.back(Number(i.tab), { waitUntil: i.waitUntil as WaitUntil | undefined })
+    );
+    add('dub.tabs.forward', 'Navigate forward: { tab, waitUntil? }', i =>
+      this.browser.forward(Number(i.tab), { waitUntil: i.waitUntil as WaitUntil | undefined })
+    );
     add('dub.tabs.reload', 'Reload a tab: { tab, ignoreCache?, waitUntil? }', i =>
-      this.browser.reload(Number(i.tab), { ignoreCache: Boolean(i.ignoreCache) })
+      this.browser.reload(Number(i.tab), {
+        ignoreCache: Boolean(i.ignoreCache),
+        waitUntil: i.waitUntil as WaitUntil | undefined,
+      })
     );
     add('dub.frames.list', 'List frames in a tab: { tab }', i => this.browser.frames(Number(i.tab)));
     add('dub.page.evaluate', 'Evaluate JS in a tab/frame: { tab, expression, frameId?, world? }', i =>
