@@ -354,6 +354,8 @@ export class PluginManager {
       try { await rec.cleanup(); } catch {}
     }
     for (const t of rec.tools) {
+      // Tools are keyed by bare name, so a later plugin may own this entry now.
+      if (this.customTools.get(t)?.pluginId !== name) continue;
       this.customTools.delete(t);
       this.codeRuntime.unregisterFlow(`plugin.${t}`);
     }

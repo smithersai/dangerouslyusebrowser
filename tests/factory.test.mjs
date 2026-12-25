@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
+import { metadata } from '@smthrs/targets/Target';
 import { Home } from '@smthrs/views';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -70,6 +71,27 @@ test('GitHub CI separates untrusted read-only PR runs from trusted main cache wr
   assert.match(releaseYml, /release-package:/);
   assert.match(releaseYml, /dangerouslyusebrowser\.smithers\.sh/);
 });
+
+test(
+  'PACKAGE.ts runs every host test file in a target that declares it, and keys script tests on what they read',
+  { skip: process.features.typescript ? false : 'this Node cannot import PACKAGE.ts' },
+  async () => {
+    const { Package } = await import('../PACKAGE.ts');
+    const targets = Object.values(Package).map(target => metadata(target));
+    for (const file of readdirSync(resolve(root, 'tests')).filter(name => name.endsWith('.test.mjs'))) {
+      const runner = targets.find(({ attrs }) => attrs.args?.includes(`tests/${file}`));
+      assert.ok(runner, `No PACKAGE.ts target runs tests/${file}`);
+      const declared = runner.attrs.data.some(
+        input => input.path === `//tests/${file}` || input.pattern === '//tests/*.test.mjs'
+      );
+      assert.ok(declared, `The target that runs tests/${file} does not declare it as an input`);
+    }
+
+    // cli-and-scripts.test.mjs runs verify-overlay.mjs, which reads chromium/.
+    const cliScripts = metadata(Package['test-cli-scripts']);
+    assert.ok(cliScripts.dependencies.includes(Package['chromium-overlay']), 'test-cli-scripts must depend on chromium-overlay');
+  }
+);
 
 test('Knowledge graph, Mythical History, llms.txt, and Lighthouse audit UI are present and coherent', () => {
   const catalog = JSON.parse(readFileSync(resolve(root, '.smithers/coding-project.json'), 'utf8'));
