@@ -35,7 +35,8 @@
   line-height: 1.4;
 }
 
-.theme-btn:hover {
+.theme-btn:hover,
+.copy-btn:hover {
   color: var(--ink);
   border-color: var(--subtle);
 }
@@ -208,6 +209,8 @@ nav {
 }
 
 nav a {
+  display: inline-block;
+  padding-block: 2px;
   color: var(--muted);
   text-decoration: none;
 }
@@ -283,6 +286,11 @@ nav a[aria-current="page"] {
 
 .persona-btn:hover {
   color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.connect-controls .persona-btn:not(.active):hover {
+  background: var(--surface);
 }
 
 .persona-btn.active {
@@ -298,6 +306,11 @@ nav a[aria-current="page"] {
 
 .persona-panel.active {
   display: block;
+}
+
+/* The shell clips overflow, so draw the ring inside it. */
+.persona-panel:focus-visible {
+  outline-offset: -4px;
 }
 
 .persona-banner {
@@ -385,15 +398,22 @@ nav a[aria-current="page"] {
   border-color: var(--sm-brand);
 }
 
-.cta-btn:hover {
-  opacity: 0.9;
+.cta-btn:hover,
+.audit-mini:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.cta-btn.primary:hover {
+  background: color-mix(in srgb, var(--sm-brand) 88%, var(--ink));
+  border-color: transparent;
 }
 
 .audit-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 10px;
-  margin: 20px 0 6px;
+  margin: 20px 0 16px;
 }
 
 .audit-mini {
@@ -413,6 +433,9 @@ nav a[aria-current="page"] {
   color: var(--ok);
   line-height: 1.1;
 }
+
+.audit-mini strong[data-tier="warn"] { color: var(--sm-warning); }
+.audit-mini strong[data-tier="fail"] { color: var(--sm-danger); }
 
 .audit-mini span {
   font-size: 12px;
@@ -456,7 +479,7 @@ p strong {
 
 a {
   color: var(--ink);
-  text-decoration-color: var(--border);
+  text-decoration-color: var(--sm-rule);
   text-underline-offset: 3px;
 }
 
@@ -466,6 +489,12 @@ a:hover {
 
 section {
   margin-top: 64px;
+}
+
+/* The header already separates the first section, and the wiki article shares a row with its sidebar. */
+main > section:first-child,
+.wiki-shell .wiki-main {
+  margin-top: 0;
 }
 
 .lead {
@@ -486,7 +515,15 @@ section {
   margin-bottom: 14px;
 }
 
+/* Keep the dot on the first line when the label wraps. */
+.eyebrow .dot,
+.factory-head-title .dot {
+  align-self: flex-start;
+  margin-top: calc((1lh - 7px) / 2);
+}
+
 .dot {
+  flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -590,18 +627,24 @@ pre code {
   border-radius: 4px;
   font-family: var(--mono);
   font-size: 11px;
+  min-height: 24px;
   padding: 3px 8px;
   cursor: pointer;
   opacity: 0;
 }
 
-.code-block:hover .copy-btn,
-.copy-btn:focus {
+.connect-body .copy-btn,
+.copy-btn[data-state] {
   opacity: 1;
 }
 
-.copy-btn:hover {
-  color: var(--ink);
+.copy-btn[data-state="failed"] {
+  color: var(--sm-danger);
+}
+
+.code-block:hover .copy-btn,
+.copy-btn:focus {
+  opacity: 1;
 }
 
 /* Table */
@@ -621,6 +664,8 @@ th, td {
   padding: 12px 14px 12px 0;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
+  /* Unlike the inherited `anywhere`, this keeps whole words in the column's minimum width. */
+  overflow-wrap: break-word;
 }
 
 th {
@@ -639,6 +684,16 @@ td:first-child {
 
 td {
   color: var(--muted);
+}
+
+.ledger-table td:nth-child(2) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* This table has no scroll wrapper, so long paths in commit titles must still break. */
+.ledger-table td:last-child {
+  overflow-wrap: anywhere;
 }
 
 /* Video slot */
@@ -670,9 +725,10 @@ td {
 
 .evidence-label {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   margin-bottom: 10px;
 }
 
@@ -775,8 +831,67 @@ footer {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  td:first-child {
+  .persona-bar {
+    width: 100%;
+  }
+
+  .persona-bar .persona-btn {
+    flex: 1 1 auto;
+    padding-inline: 8px;
+  }
+
+  .connect-label {
+    flex-basis: 100%;
+  }
+
+  /* Opt-in: one block per row. The markup carries table roles, since display changes can drop them. */
+  .table-stack :is(table, tbody, tr, td) {
+    display: block;
+  }
+
+  .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table-stack tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-stack td {
+    padding: 0;
+    border: 0;
+  }
+
+  .table-stack td + td {
+    margin-top: 6px;
+  }
+
+  .table-stack td:first-child {
     white-space: normal;
+  }
+
+  /* `.wrap` outranks the page-level ledger styles that load after this file. */
+  .wrap .ledger-table :is(th, td) {
+    padding-inline: 0 10px;
+  }
+
+  .ledger-table code {
+    padding-inline: 2px;
+  }
+
+  .wrap .ledger-table :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+
+  .wrap .ledger-table th {
+    letter-spacing: 0;
+    text-transform: none;
   }
 }
 
@@ -788,6 +903,17 @@ footer {
 .wiki-shell .wiki-search:focus-visible {
   outline: 2px solid var(--sm-focus);
   outline-offset: 3px;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button:active,
+.cta-btn:active,
+.audit-mini:active {
+  filter: brightness(0.94);
 }
 
 :where(pre, .arch-diagram, .table-wrap, .wiki-table-wrap) {
@@ -822,7 +948,7 @@ footer {
 .lh-gauge-card text { fill: var(--sm-ink); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .copy-btn, .persona-btn, .theme-btn, nav a {
+  .copy-btn, .persona-btn, .theme-btn, .cta-btn, .audit-mini, nav a {
     transition: color 140ms ease, opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
   }
 }
@@ -841,8 +967,17 @@ footer {
 }
 
 @media (pointer: coarse) {
-  button, nav a {
-    min-height: 44px;
+  button, .copy-btn, nav a, .brand, .cta-btn, .wiki-search {
+    min-height: var(--sm-target);
+  }
+
+  header nav {
+    row-gap: 0;
+  }
+
+  .theme-btn {
+    justify-content: center;
+    min-width: 64px;
   }
 
   nav a {
@@ -852,7 +987,6 @@ footer {
 }
 
 @media (max-width: 640px) {
-  .factory-head-title { flex-wrap: wrap; }
   .wiki-shell .wiki-sidebar { max-height: 42dvh; overflow-y: auto; }
   .wiki-shell .wiki-article,
   .timeline .epoch-body { padding: 16px; }

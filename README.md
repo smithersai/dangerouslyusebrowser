@@ -84,7 +84,7 @@ Dub runs standalone as a CLI, Node N-API SDK, or `incur` MCP server, and serves 
 | --- | --- | --- |
 | **[Smithers](https://smithers.sh)** ([`smithersai/smithers`](https://github.com/smithersai/smithers)) | Durable TypeScript and [VibeLang](https://vibelang.sh) workflow engine and coding factory | Dub builds directly on `@smthrs/harness` (QuickJS REPL realms), `@smthrs/model` (Jev evaluators), and Effect v4 (`effect`), and exposes its Chromium seams to Smithers workflows over `dub serve /mcp` with single-use sandbox auth (`POST /auth/exchange`). |
 | **[`incur`](https://github.com/wevm/incur)** | Typed CLI, skill, and MCP framework | Powers `dub` CLI commands and the stdio/HTTP MCP server with an untrusted-principal gate (MCP endpoint only; host-reaching tools and host-path arguments rejected, single or batched). |
-| **[`zmux`](https://github.com/smithersai/zmux)** & **[`claude-p`](https://github.com/smithersai/claude-p)** | Terminal PTY multiplexer and headless Claude Code driver | Companion agent-runtime primitives alongside Dub (native PTY sessions + native Chromium control). |
+| **[`zmux`](https://github.com/smithersai/zmux)** & **[`claude-p`](https://github.com/smithersai/claude-p)** | Terminal PTY multiplexer and headless Claude Code driver | Companion agent-runtime primitives alongside Dub (native PTY sessions + native Chromium control). See [host `dub serve` in zmux](docs/zmux.md). |
 | **[`smithers-webui`](https://github.com/smithersai/webui)** | Ephemeral React + MDX browser presentation skill and CLI | Presents structured agent outputs in a browser window, complementing Dub's deep Chromium automation seams. |
 
 ## Develop, Test & Smithers Cloud CI
@@ -96,7 +96,7 @@ npm ci
 npm run build:native
 npm run typecheck
 npm run build
-npm test                                   # 83 host-side tests
+npm test                                   # 84 host-side tests
 npm run test:fuzz                          # seeded adversarial and model-based fuzz suites
 npm run bench                              # benchmarks with zero-tolerance parity gate (-- --smoke for CI)
 lake --dir verify/lean build               # Lean 4.35.0 proofs + oracle executable

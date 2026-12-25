@@ -128,13 +128,13 @@
               smithers.sh/smithersai/dangerouslyusebrowser
             </span>
             <div class="persona-bar" role="tablist" aria-label="View repository as">
-              <button class="persona-btn active" role="tab" aria-selected="true" data-persona="viewer" type="button">Viewer</button>
-              <button class="persona-btn" role="tab" aria-selected="false" data-persona="contributor" type="button">Contributor</button>
-              <button class="persona-btn" role="tab" aria-selected="false" data-persona="maintainer" type="button">Maintainer</button>
+              <button class="persona-btn active" role="tab" aria-selected="true" data-persona="viewer" id="tab-viewer" aria-controls="panel-viewer" type="button">Viewer</button>
+              <button class="persona-btn" role="tab" aria-selected="false" data-persona="contributor" id="tab-contributor" aria-controls="panel-contributor" tabindex="-1" type="button">Contributor</button>
+              <button class="persona-btn" role="tab" aria-selected="false" data-persona="maintainer" id="tab-maintainer" aria-controls="panel-maintainer" tabindex="-1" type="button">Maintainer</button>
             </div>
           </div>
 
-          <div class="persona-panel active" data-panel="viewer" role="tabpanel">
+          <div class="persona-panel active" data-panel="viewer" id="panel-viewer" role="tabpanel" aria-labelledby="tab-viewer" tabindex="0">
             <div class="persona-banner">
               <h3>Viewer View (Everyone)</h3>
               <span class="persona-tag">Public Front Door</span>
@@ -158,7 +158,7 @@
             </div>
           </div>
 
-          <div class="persona-panel" data-panel="contributor" role="tabpanel">
+          <div class="persona-panel" data-panel="contributor" id="panel-contributor" role="tabpanel" aria-labelledby="tab-contributor" tabindex="0">
             <div class="persona-banner">
               <h3>Contributor View (1+ Contributions)</h3>
               <span class="persona-tag">Untrusted Execution Encouraged &middot; Read-Only Cache</span>
@@ -182,7 +182,7 @@
             </div>
           </div>
 
-          <div class="persona-panel" data-panel="maintainer" role="tabpanel">
+          <div class="persona-panel" data-panel="maintainer" id="panel-maintainer" role="tabpanel" aria-labelledby="tab-maintainer" tabindex="0">
             <div class="persona-banner">
               <h3>Maintainer Cockpit (roninjin10)</h3>
               <span class="persona-tag trusted">Trusted Sandbox &middot; Read + Write Object Store</span>
@@ -218,15 +218,15 @@
           <div class="connect-controls">
             <div class="connect-group" role="group" aria-label="Agent client">
               <span class="connect-label">Client</span>
-              <button class="persona-btn active" data-client="claude" type="button">Claude Code</button>
-              <button class="persona-btn" data-client="codex" type="button">Codex</button>
-              <button class="persona-btn" data-client="mcpjson" type="button">.mcp.json</button>
+              <button class="persona-btn active" data-client="claude" aria-pressed="true" type="button">Claude Code</button>
+              <button class="persona-btn" data-client="codex" aria-pressed="false" type="button">Codex</button>
+              <button class="persona-btn" data-client="mcpjson" aria-pressed="false" type="button">.mcp.json</button>
             </div>
             <div class="connect-group" role="group" aria-label="Trust level">
               <span class="connect-label">Trust</span>
-              <button class="persona-btn active" data-trust="sandbox" type="button">Sandbox (OTT)</button>
-              <button class="persona-btn" data-trust="contributor" type="button">Contributor (Untrusted)</button>
-              <button class="persona-btn" data-trust="maintainer" type="button">Maintainer (Trusted)</button>
+              <button class="persona-btn active" data-trust="sandbox" aria-pressed="true" type="button">Sandbox (OTT)</button>
+              <button class="persona-btn" data-trust="contributor" aria-pressed="false" type="button">Contributor (Untrusted)</button>
+              <button class="persona-btn" data-trust="maintainer" aria-pressed="false" type="button">Maintainer (Trusted)</button>
             </div>
           </div>
           <div class="connect-body">
@@ -239,7 +239,7 @@
             </div>
             <div class="code-block" style="margin:0;">
               <pre><code id="connect-snippet"></code></pre>
-              <button class="copy-btn" type="button" data-copy style="opacity:1;">Copy</button>
+              <button class="copy-btn" type="button" data-copy>Copy</button>
             </div>
           </div>
         </div>
@@ -275,40 +275,40 @@
           Stock browser automation sits behind DevTools protocol ceilings. Dub patches Chromium directly at native C++ seams, so agents can control browser state that Playwright and stock CDP cannot reach cleanly.
         </p>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Capability</th>
-                <th>What Dub does</th>
-                <th>Chromium seam</th>
+        <div class="table-wrap table-stack">
+          <table role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader">Capability</th>
+                <th role="columnheader">What Dub does</th>
+                <th role="columnheader">Chromium seam</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td>NetworkService interception</td>
-                <td>Mock, block, redirect, and patch decoded response bodies across tabs, dedicated/shared/service workers, <code>CacheStorage</code>, and HTTP disk cache, plus bounded <code>net log --follow</code>.</td>
-                <td><code>services/network/dub</code> + Mojo policy</td>
+            <tbody role="rowgroup">
+              <tr role="row">
+                <td role="cell">NetworkService interception</td>
+                <td role="cell">Mock, block, redirect, and patch decoded response bodies across tabs, dedicated/shared/service workers, <code>CacheStorage</code>, and HTTP disk cache, plus bounded <code>net log --follow</code>.</td>
+                <td role="cell"><code>services/network/dub</code> + Mojo policy</td>
               </tr>
-              <tr>
-                <td>Per-tab isolated engine clock</td>
-                <td>Freeze, jump 31 days with bounded interval fire caps, step exact animation frames, and monotonically resume <code>Date</code>, <code>performance.now()</code>, timers, <code>rAF</code>, and CSS animations without disturbing sibling tabs in the same renderer.</td>
-                <td>Per-tab V8 + Blink clock override</td>
+              <tr role="row">
+                <td role="cell">Per-tab isolated engine clock</td>
+                <td role="cell">Freeze, jump 31 days with bounded interval fire caps, step exact animation frames, and monotonically resume <code>Date</code>, <code>performance.now()</code>, timers, <code>rAF</code>, and CSS animations without disturbing sibling tabs in the same renderer.</td>
+                <td role="cell">Per-tab V8 + Blink clock override</td>
               </tr>
-              <tr>
-                <td>Native actor + WebMCP</td>
-                <td>Own a persistent profile (<code>profile attach</code>), invoke Chromium&rsquo;s native actor tools dispatching real <code>isTrusted: true</code> events, and discover or call live site-registered WebMCP tools.</td>
-                <td><code>chrome/browser/actor/tools</code> + WebMCP</td>
+              <tr role="row">
+                <td role="cell">Native actor + WebMCP</td>
+                <td role="cell">Own a persistent profile (<code>profile attach</code>), invoke Chromium&rsquo;s native actor tools dispatching real <code>isTrusted: true</code> events, and discover or call live site-registered WebMCP tools.</td>
+                <td role="cell"><code>chrome/browser/actor/tools</code> + WebMCP</td>
               </tr>
-              <tr>
-                <td>QuickJS plugins &amp; triggers</td>
-                <td>Subscribe to live Chromium push events over AF_UNIX, run persistent QuickJS TypeScript cells, route decisions through typed Jev evaluators, and hot-reload TypeScript plugins.</td>
-                <td><code>dub_events</code> + <code>@smthrs/harness</code></td>
+              <tr role="row">
+                <td role="cell">QuickJS plugins &amp; triggers</td>
+                <td role="cell">Subscribe to live Chromium push events over AF_UNIX, run persistent QuickJS TypeScript cells, route decisions through typed Jev evaluators, and hot-reload TypeScript plugins.</td>
+                <td role="cell"><code>dub_events</code> + <code>@smthrs/harness</code></td>
               </tr>
-              <tr>
-                <td>Cloud MCP one-time auth</td>
-                <td>Print single-use SHA-256 bootstrap tokens for sandboxes and BYO agents, exchange atomically once at <code>/auth/exchange</code>, reject replays, and attenuate untrusted scopes.</td>
-                <td><code>src/auth.ts</code> + <code>src/http.ts</code></td>
+              <tr role="row">
+                <td role="cell">Cloud MCP one-time auth</td>
+                <td role="cell">Print single-use SHA-256 bootstrap tokens for sandboxes and BYO agents, exchange atomically once at <code>/auth/exchange</code>, reject replays, and attenuate untrusted scopes.</td>
+                <td role="cell"><code>src/auth.ts</code> + <code>src/http.ts</code></td>
               </tr>
             </tbody>
           </table>
@@ -481,26 +481,52 @@ dub tools call --tab 1 actor.click --input '{"target":"Approve"}'</code></pre>
 
   <script>
     document.querySelectorAll('[data-copy]').forEach(btn => {
+      let resetTimer;
+      btn.setAttribute('aria-live', 'polite');
       btn.addEventListener('click', () => {
         const code = btn.previousElementSibling.innerText;
-        navigator.clipboard.writeText(code).then(() => {
-          btn.textContent = 'Copied';
-          setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
-        });
+        const report = (state, label) => {
+          clearTimeout(resetTimer);
+          btn.dataset.state = state;
+          btn.textContent = label;
+          resetTimer = setTimeout(() => {
+            delete btn.dataset.state;
+            btn.textContent = 'Copy';
+          }, 1400);
+        };
+        // navigator.clipboard is missing outside secure contexts and can reject when permission is denied.
+        Promise.resolve()
+          .then(() => navigator.clipboard.writeText(code))
+          .then(() => report('copied', 'Copied'), () => report('failed', 'Failed'));
       });
     });
 
     const personaBtns = Array.from(document.querySelectorAll('[data-persona]'));
     const personaPanels = Array.from(document.querySelectorAll('[data-panel]'));
-    personaBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.persona;
-        personaBtns.forEach(b => {
-          const active = b.dataset.persona === target;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        personaPanels.forEach(p => p.classList.toggle('active', p.dataset.panel === target));
+    function selectPersona(btn) {
+      personaBtns.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+        b.tabIndex = active ? 0 : -1;
+      });
+      personaPanels.forEach(p => p.classList.toggle('active', p.dataset.panel === btn.dataset.persona));
+    }
+    personaBtns.forEach((btn, i) => {
+      btn.addEventListener('click', () => selectPersona(btn));
+      btn.addEventListener('keydown', e => {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+        const last = personaBtns.length - 1;
+        const next = {
+          ArrowRight: i === last ? 0 : i + 1,
+          ArrowLeft: i === 0 ? last : i - 1,
+          Home: 0,
+          End: last,
+        }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        selectPersona(personaBtns[next]);
+        personaBtns[next].focus();
       });
     });
 
@@ -512,7 +538,7 @@ dub tools call --tab 1 actor.click --input '{"target":"Approve"}'</code></pre>
           const el = document.querySelector(`[data-cat="${cat.name}"] strong`);
           if (el) {
             el.textContent = String(cat.score);
-            el.style.color = cat.score >= 90 ? 'var(--ok)' : cat.score >= 50 ? '#d97706' : 'var(--accent)';
+            el.dataset.tier = cat.score >= 90 ? 'pass' : cat.score >= 50 ? 'warn' : 'fail';
           }
         }
       })
@@ -600,17 +626,24 @@ dub tools call --tab 1 actor.click --input '{"target":"Approve"}'</code></pre>
         snippetEl.textContent = buildSnippet(activeClient, activeTrust);
       }
 
+      function press(group, btn) {
+        group.forEach(b => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+      }
+
       clientBtns.forEach(btn =>
         btn.addEventListener('click', () => {
           activeClient = btn.dataset.client;
-          clientBtns.forEach(b => b.classList.toggle('active', b === btn));
+          press(clientBtns, btn);
           renderConnect();
         })
       );
       trustBtns.forEach(btn =>
         btn.addEventListener('click', () => {
           activeTrust = btn.dataset.trust;
-          trustBtns.forEach(b => b.classList.toggle('active', b === btn));
+          press(trustBtns, btn);
           renderConnect();
         })
       );
