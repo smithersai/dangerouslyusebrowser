@@ -74,9 +74,12 @@ function attachShutdownHandlers(runtime: DubRuntime, server: ListenHandle, sessi
     }
     process.removeListener('SIGINT', stop);
     process.removeListener('SIGTERM', stop);
+    process.removeListener('SIGHUP', stop);
   };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
+  // A closed terminal or terminated multiplexer pane. By default Node would exit without stopping the browser.
+  process.once('SIGHUP', stop);
 }
 
 async function runServe(opts: ServeOptions) {
