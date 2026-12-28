@@ -2,9 +2,10 @@ import { Cli, z } from 'incur';
 import { Browser } from './browser.js';
 import { createCommands } from './commands.js';
 import { installBrowser } from './download.js';
-import { listen, type ListenHandle } from './http.js';
-import { launch, type Session } from './launch.js';
+import { listen } from './http.js';
+import { launch } from './launch.js';
 import { DubRuntime } from './runtime.js';
+import { serveSession } from './serve.js';
 import type { AgentAdapterConfig } from './agent-bridge.js';
 import type { MintOneTimeTokenOptions } from './auth.js';
 
@@ -60,35 +61,16 @@ function resolveBootstrapToken(opts: ServeOptions): MintOneTimeTokenOptions | un
   };
 }
 
-function attachShutdownHandlers(runtime: DubRuntime, server: ListenHandle, session: Session): void {
-  let stopping = false;
-  const stop = async () => {
-    if (stopping) return;
-    stopping = true;
-    try { await runtime.close(); } catch (error) { console.error(error); }
-    try { await server.close(); }
-    catch (error) { console.error(error); process.exitCode = 1; }
-    finally {
-      try { await session.close(); }
-      catch (error) { console.error(error); process.exitCode = 1; }
-    }
-    process.removeListener('SIGINT', stop);
-    process.removeListener('SIGTERM', stop);
-  };
-  process.once('SIGINT', stop);
-  process.once('SIGTERM', stop);
-}
-
 async function runServe(opts: ServeOptions) {
   const session = await launch(opts);
-  const runtime = new DubRuntime(session.browser, { agent: resolveAgentConfig(opts) });
-  try {
+  const createRuntime = () => new DubRuntime(session.browser, { agent: resolveAgentConfig(opts) });
+  return serveSession(session, opts, createRuntime, runtime => {
     const capabilities = { methods: session.info.methods, tools: session.info.tools };
     const allowedHosts = opts.allowedHost
       ? opts.allowedHost.split(',').map(h => h.trim()).filter(Boolean)
       : undefined;
     const bootstrapToken = resolveBootstrapToken(opts);
-    const server = await listen(createCommands(session.browser, capabilities, runtime).fetch, {
+    return listen(createCommands(session.browser, capabilities, runtime).fetch, {
       ...opts,
       token: process.env.DUB_TOKEN,
       requireAuth: Boolean(process.env.DUB_TOKEN || bootstrapToken),
@@ -96,42 +78,7 @@ async function runServe(opts: ServeOptions) {
       allowedHosts,
       health: () => session.health(),
     });
-    runtime.agent.setMcpEndpoint(`${server.url}/mcp`);
-    const loadedPlugins: string[] = [];
-    if (opts.plugin) {
-      for (const p of opts.plugin.split(',').map(s => s.trim()).filter(Boolean)) {
-        const loaded = await runtime.plugins.loadFromFile(p, { watch: opts.watch });
-        loadedPlugins.push(loaded.name);
-      }
-    }
-    attachShutdownHandlers(runtime, server, session);
-    return {
-      endpoint: `${server.url}/mcp`,
-      exchangeEndpoint: `${server.url}/auth/exchange`,
-      socket: session.browser.native.socket,
-      browser: session.info,
-      plugins: loadedPlugins,
-      agent: runtime.agent.describe(),
-      jev: { configured: runtime.jev.isConfigured, model: runtime.jev.modelId },
-      ...(server.bootstrap
-        ? {
-            oneTimeAuth: {
-              token: server.bootstrap.oneTimeToken,
-              tokenId: server.bootstrap.tokenId,
-              role: server.bootstrap.role,
-              trust: server.bootstrap.trust,
-              scopes: server.bootstrap.scopes,
-              expiresAt: server.bootstrap.expiresAt,
-              redeem: `POST ${server.url}/auth/exchange {"token":"<one-time-token>"}`,
-            },
-          }
-        : {}),
-    };
-  } catch (error) {
-    await runtime.close().catch(() => {});
-    await session.close();
-    throw error;
-  }
+  });
 }
 
 function createAuthCli() {
