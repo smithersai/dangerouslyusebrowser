@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   product:
-    uses: smithersai/smithers/.github/workflows/product.yml@b9eca666d7c95b29bcb0854e6cb7d06c8f36624f
+    uses: smithersai/smithers/.github/workflows/product.yml@bc36f5d8812c21bd1c125e8133ec45b69b1f2549
