@@ -34,11 +34,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: "26.15.1"
       - id: check
+        env:
+          BEFORE: ${{ github.event.before }}
         shell: bash
         run: |
           set -euo pipefail
@@ -55,7 +57,17 @@ jobs:
           elif [ "${{ inputs.force_docs_publish }}" = "true" ]; then
             should_deploy_docs="true"
           elif [ "${{ github.event_name }}" = "push" ]; then
-            if git diff --name-only HEAD~1 HEAD -- site/ docs/ .smithers/ .agents/ README.md CONTRIBUTING.md src/ native/ 2>/dev/null | grep -q .; then
+            # The last commit may be unrelated to docs changed earlier in the push.
+            if [[ -z "$BEFORE" || "$BEFORE" =~ ^0+$ ]]; then
+              should_deploy_docs="true"
+            elif git diff --quiet "$BEFORE" "$GITHUB_SHA" -- site/ docs/ .smithers/ .agents/ scripts/ README.md CONTRIBUTING.md src/ native/; then
+              echo "No docs inputs changed across this push."
+            else
+              status=$?
+              if [ "$status" -ne 1 ]; then
+                echo "::error::Cannot determine changed docs inputs for this push."
+                exit "$status"
+              fi
               should_deploy_docs="true"
             fi
           fi
@@ -71,6 +83,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
+      DOCS_DEPLOY_ENABLED: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       SMITHERS_CACHE_READ_TOKEN: ${{ secrets.SMITHERS_CACHE_READ_TOKEN }}
       SMITHERS_CACHE_WRITE_TOKEN: ${{ secrets.SMITHERS_CACHE_WRITE_TOKEN }}
     steps:
@@ -90,23 +103,21 @@ jobs:
           node scripts/build-audit-report.mjs
           node scripts/build-knowledge.mjs
           ./node_modules/.bin/smthrs ci //.smithers:* --ui plain
+      - name: Report build-only docs run
+        if: env.DOCS_DEPLOY_ENABLED != 'true'
+        run: |
+          message="Docs built. Deployment and live verification skipped because CLOUDFLARE_API_TOKEN is unavailable."
+          echo "::warning::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy site to dangerouslyusebrowser.smithers.sh
-        if: env.CLOUDFLARE_API_TOKEN != ''
+        if: env.DOCS_DEPLOY_ENABLED == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          npx wrangler deploy --config site/wrangler.jsonc
-      - name: Verify live docs, wiki, history, audit, and llms.txt
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          for p in "/" "/audit" "/wiki" "/history" "/llms.txt" "/audit-summary.json" "/docs/start-here.md" "/docs/lighthouse-audit.md" "/theme.js"; do
-            code="$(curl -s -o /dev/null -w '%{http_code}' "https://dangerouslyusebrowser.smithers.sh${p}")"
-            echo "GET ${p} -> HTTP ${code}"
-            test "$code" = "200"
-          done
+        run: npx wrangler deploy --config site/wrangler.jsonc
+      - name: Verify deployed docs against the generated assets
+        if: env.DOCS_DEPLOY_ENABLED == 'true'
+        run: node scripts/verify-deployed-docs.mjs
 
   release-package:
     permissions:
