@@ -1,0 +1,9 @@
+{
+  "README.md": [
+    "tests/skill.test.mjs",
+    "tests/auth.test.mjs"
+  ],
+  "skills/dub/SKILL.md": [
+    "tests/skill.test.mjs"
+  ]
+}

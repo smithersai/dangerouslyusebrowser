@@ -66,6 +66,8 @@ Cursor (`.cursor/mcp.json`), Antigravity (`mcp_config.json`) and other JSON clie
 
 The server binds loopback and needs no token there. For a sandbox or a second agent, start it with `--print-one-time-token`, exchange the token once at `POST /auth/exchange`, and send the returned `dub_ses_` token as `Authorization: Bearer`. See [Print a one-time auth token](#print-a-one-time-auth-token-for-a-sandbox-or-agent).
 
+The [skill tests](tests/skill.test.mjs) compare the tool counts above with a running Dub MCP server. The [auth tests](tests/auth.test.mjs) exchange a one-time token and reject its reuse.
+
 Dub is not on npm yet and the alpha release has no browser archive, so both paths need a checkout and a Linux x86-64 Chromium build today (see the platform note above). There is no hosted Dub MCP endpoint: the server drives a browser on the machine that runs it.
 
 ## Verified capabilities

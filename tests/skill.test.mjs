@@ -44,6 +44,8 @@ test('the skill lists exactly the MCP tools Dub serves, each once', async t => {
   assert.equal(new Set(documented).size, documented.length, 'a tool is listed twice');
   assert.deepEqual([...documented].sort(), [...served].sort());
   assert.match(skill, new RegExp(`the ${served.length} MCP tools`));
+  const counts = [...read('README.md').matchAll(/\b(\d+) (?:MCP )?tools\b/g)].map(m => Number(m[1]));
+  assert.deepEqual(counts, [served.length, served.length], 'README tool counts');
 });
 
 test('the skill states the untrusted limits the policy enforces', () => {
