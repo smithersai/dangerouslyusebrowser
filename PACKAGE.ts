@@ -87,6 +87,15 @@ const testNative = S.Shell.Test({
   timeout: "5m"
 })
 
+const testNativeStream = S.Shell.Test({
+  summary: "Run N-API stream handle lifetime, close ordering, and process exit regression tests",
+  bin: node,
+  args: ["--test", "tests/native-stream.test.mjs"],
+  data: [nativeBuild, S.file("//tests/native-stream.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const testMcp = S.Shell.Test({
   summary: "Run incur MCP client, HTTP security boundary, capability handshake, and auth tests",
   bin: node,
@@ -122,6 +131,15 @@ const testFuzz = S.Shell.Test({
   timeout: "5m"
 })
 
+const testFuzzAdversarial = S.Shell.Test({
+  summary: "Run seeded model-based fuzz suites over auth, HTTP, dispatch-gate, and N-API stream seams",
+  bin: node,
+  args: ["--test", "tests/fuzz-adversarial.test.mjs"],
+  data: [nativeBuild, tsBuild, S.file("//tests/fuzz-adversarial.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const testPlugins = S.Shell.Test({
   summary: "Run Smithers QuickJS code mode, Jev, BYO agent, reactive trigger, and plugin tests",
   bin: node,
@@ -140,14 +158,23 @@ const testAuth = S.Shell.Test({
   timeout: "5m"
 })
 
+const testSecurityRegressions = S.Shell.Test({
+  summary: "Run regression tests for the defects recorded by the SAFETY.md audit",
+  bin: node,
+  args: ["--test", "tests/security-regressions.test.mjs"],
+  data: [nativeBuild, tsBuild, S.file("//tests/security-regressions.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const testFactory = S.Shell.Test({
-  summary: "Verify Smithers Cloud home schema, factory flows, CI trust isolation, wiki, and audit UI",
+  summary: "Verify Smithers Cloud home schema, factory flows, CI trust isolation, test targets, wiki, and audit UI",
   tools: [S.Host.bin("bash")],
   bin: node,
   args: ["--test", "tests/factory.test.mjs", "tests/deployed-docs.test.mjs"],
   data: [
-    S.file("//tests/factory.test.mjs"),
-    S.file("//tests/deployed-docs.test.mjs"),
+    S.file("//PACKAGE.ts"),
+    S.glob("//tests/*.test.mjs"),
     S.file("//scripts/verify-deployed-docs.mjs"),
     S.file("//.mcp.json"),
     factorySources,
@@ -173,7 +200,7 @@ const testCliScripts = S.Shell.Test({
     S.glob("//bin/**"),
     S.file("//tests/cli-and-scripts.test.mjs"),
     S.file("//scripts/mint-sandbox-auth.mjs"),
-    S.file("//scripts/verify-overlay.mjs"),
+    chromiumOverlay,
     S.file("//scripts/verify-factory.mjs"),
     S.file("//scripts/verify-home.mjs"),
     factorySources,
@@ -189,6 +216,42 @@ const testLaunch = S.Shell.Test({
   bin: node,
   args: ["--test", "tests/launch-and-browser.test.mjs"],
   data: [nativeBuild, tsBuild, S.file("//tests/launch-and-browser.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
+const testLaunchSocket = S.Shell.Test({
+  summary: "Run control-socket ownership, stale socket, and default path tests",
+  bin: node,
+  args: ["--test", "tests/launch-socket.test.mjs"],
+  data: [nativeBuild, tsBuild, S.file("//tests/launch-socket.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
+const testServe = S.Shell.Test({
+  summary: "Run server lifecycle and port reuse tests",
+  bin: node,
+  args: ["--test", "tests/serve.test.mjs"],
+  data: [nativeBuild, tsBuild, S.file("//tests/serve.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
+const testSiteControls = S.Shell.Test({
+  summary: "Check the site controls against the current HTML",
+  bin: node,
+  args: ["--test", "tests/site-controls.test.mjs"],
+  data: [S.file("//site/index.html"), S.file("//tests/site-controls.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
+const testOutageDrill = S.Shell.Test({
+  summary: "Run the checkout outage drill and compare its documented output",
+  bin: node,
+  args: ["--test", "tests/outage-drill.test.mjs"],
+  data: [nativeBuild, tsBuild, S.glob("//demos/outage-drill/**"), S.file("//tests/outage-drill.test.mjs")],
   sandbox: "none",
   timeout: "5m"
 })
@@ -222,14 +285,21 @@ export const Package = S.Package({
     "typecheck": typecheck,
     "ts-build": tsBuild,
     "test-native": testNative,
+    "test-native-stream": testNativeStream,
     "test-mcp": testMcp,
     "test-skill": testSkill,
     "test-fuzz": testFuzz,
+    "test-fuzz-adversarial": testFuzzAdversarial,
     "test-plugins": testPlugins,
     "test-auth": testAuth,
+    "test-security-regressions": testSecurityRegressions,
     "test-factory": testFactory,
     "test-cli-scripts": testCliScripts,
     "test-launch": testLaunch,
+    "test-launch-socket": testLaunchSocket,
+    "test-serve": testServe,
+    "test-site-controls": testSiteControls,
+    "test-outage-drill": testOutageDrill,
     "overlay-check": overlayCheck,
     "cli-smoke": cliSmoke
   }

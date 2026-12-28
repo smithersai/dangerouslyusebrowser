@@ -128,13 +128,13 @@
               smithers.sh/smithersai/dangerouslyusebrowser
             </span>
             <div class="persona-bar" role="tablist" aria-label="View repository as">
-              <button class="persona-btn active" role="tab" aria-selected="true" data-persona="viewer" type="button">Viewer</button>
-              <button class="persona-btn" role="tab" aria-selected="false" data-persona="contributor" type="button">Contributor</button>
-              <button class="persona-btn" role="tab" aria-selected="false" data-persona="maintainer" type="button">Maintainer</button>
+              <button class="persona-btn active" role="tab" id="tab-viewer" aria-controls="panel-viewer" aria-selected="true" data-persona="viewer" type="button">Viewer</button>
+              <button class="persona-btn" role="tab" id="tab-contributor" aria-controls="panel-contributor" aria-selected="false" tabindex="-1" data-persona="contributor" type="button">Contributor</button>
+              <button class="persona-btn" role="tab" id="tab-maintainer" aria-controls="panel-maintainer" aria-selected="false" tabindex="-1" data-persona="maintainer" type="button">Maintainer</button>
             </div>
           </div>
 
-          <div class="persona-panel active" data-panel="viewer" role="tabpanel">
+          <div class="persona-panel active" data-panel="viewer" role="tabpanel" id="panel-viewer" aria-labelledby="tab-viewer" tabindex="0">
             <div class="persona-banner">
               <h3>Viewer View (Everyone)</h3>
               <span class="persona-tag">Public Front Door</span>
@@ -158,7 +158,7 @@
             </div>
           </div>
 
-          <div class="persona-panel" data-panel="contributor" role="tabpanel">
+          <div class="persona-panel" data-panel="contributor" role="tabpanel" id="panel-contributor" aria-labelledby="tab-contributor" tabindex="0" hidden>
             <div class="persona-banner">
               <h3>Contributor View (1+ Contributions)</h3>
               <span class="persona-tag">Untrusted Execution Encouraged &middot; Read-Only Cache</span>
@@ -182,7 +182,7 @@
             </div>
           </div>
 
-          <div class="persona-panel" data-panel="maintainer" role="tabpanel">
+          <div class="persona-panel" data-panel="maintainer" role="tabpanel" id="panel-maintainer" aria-labelledby="tab-maintainer" tabindex="0" hidden>
             <div class="persona-banner">
               <h3>Maintainer Cockpit (roninjin10)</h3>
               <span class="persona-tag trusted">Trusted Sandbox &middot; Read + Write Object Store</span>
@@ -481,26 +481,61 @@ dub tools call --tab 1 actor.click --input '{"target":"Approve"}'</code></pre>
 
   <script>
     document.querySelectorAll('[data-copy]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const code = btn.previousElementSibling.innerText;
-        navigator.clipboard.writeText(code).then(() => {
-          btn.textContent = 'Copied';
-          setTimeout(() => { btn.textContent = 'Copy'; }, 1400);
-        });
+      const code = btn.previousElementSibling.querySelector('code');
+      const status = document.createElement('span');
+      status.className = 'copy-status';
+      status.setAttribute('role', 'status');
+      btn.after(status);
+      let reset;
+      btn.addEventListener('click', async () => {
+        clearTimeout(reset);
+        status.textContent = '';
+        const text = code.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          if (code.textContent !== text) return;
+          status.textContent = 'Copied to clipboard.';
+          reset = setTimeout(() => { status.textContent = ''; }, 2000);
+        } catch {
+          if (code.textContent !== text) return;
+          const selection = window.getSelection();
+          selection?.selectAllChildren(code);
+          status.textContent = selection
+            ? 'Snippet selected. Press Ctrl+C or Command+C to copy, or use the Copy menu.'
+            : 'Select the snippet and use your device’s Copy command.';
+        }
       });
     });
 
     const personaBtns = Array.from(document.querySelectorAll('[data-persona]'));
     const personaPanels = Array.from(document.querySelectorAll('[data-panel]'));
-    personaBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.persona;
-        personaBtns.forEach(b => {
-          const active = b.dataset.persona === target;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        personaPanels.forEach(p => p.classList.toggle('active', p.dataset.panel === target));
+    function selectPersona(tab) {
+      personaBtns.forEach(btn => {
+        const active = btn === tab;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+        btn.tabIndex = active ? 0 : -1;
+      });
+      personaPanels.forEach(panel => {
+        panel.hidden = panel.dataset.panel !== tab.dataset.persona;
+        panel.classList.toggle('active', !panel.hidden);
+      });
+      tab.focus();
+    }
+    personaBtns.forEach((btn, index) => {
+      btn.addEventListener('click', () => selectPersona(btn));
+      btn.addEventListener('keydown', event => {
+        const count = personaBtns.length;
+        let next;
+        switch (event.key) {
+          case 'ArrowRight': next = (index + 1) % count; break;
+          case 'ArrowLeft': next = (index + count - 1) % count; break;
+          case 'Home': next = 0; break;
+          case 'End': next = count - 1; break;
+          default: return;
+        }
+        event.preventDefault();
+        selectPersona(personaBtns[next]);
       });
     });
 
@@ -591,7 +626,15 @@ dub tools call --tab 1 actor.click --input '{"target":"Approve"}'</code></pre>
         ].join('\n');
       }
 
+      function setPressed(btn, active) {
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+
       function renderConnect() {
+        clientBtns.forEach(btn => setPressed(btn, btn.dataset.client === activeClient));
+        trustBtns.forEach(btn => setPressed(btn, btn.dataset.trust === activeTrust));
+        snippetEl.closest('.code-block').querySelector('.copy-status').textContent = '';
         const s = scopeMap[activeTrust];
         scopesEl.innerHTML = [
           ...s.ok.map(k => `<span class="scope-pill ok">${k}</span>`),
@@ -603,14 +646,12 @@ dub tools call --tab 1 actor.click --input '{"target":"Approve"}'</code></pre>
       clientBtns.forEach(btn =>
         btn.addEventListener('click', () => {
           activeClient = btn.dataset.client;
-          clientBtns.forEach(b => b.classList.toggle('active', b === btn));
           renderConnect();
         })
       );
       trustBtns.forEach(btn =>
         btn.addEventListener('click', () => {
           activeTrust = btn.dataset.trust;
-          trustBtns.forEach(b => b.classList.toggle('active', b === btn));
           renderConnect();
         })
       );

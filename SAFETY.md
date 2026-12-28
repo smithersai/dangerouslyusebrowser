@@ -11,7 +11,7 @@ Scope of this audit: the code in this repository that runs in the Node process. 
 <!-- SAFETY_AUDIT_STATS_START -->
 | Metric | Count |
 | --- | ---: |
-| Production source files scanned | 19 |
+| Production source files scanned | 20 |
 | Files with tracked operations | 17 |
 | Audited `(file, scope)` entries | 92 (33 C++, 59 TypeScript) |
 | Tracked operations | 265 |
