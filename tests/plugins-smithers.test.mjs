@@ -228,6 +228,38 @@ test('Smithers QuickJS code mode runs TypeScript cells in persistent REPL realms
   assert.equal(JSON.parse(f2.output.turn.decision.body).role, 'admin');
 });
 
+test('Code-mode back, forward and reload pass waitUntil to the native call', async t => {
+  const calls = [];
+  // Round-trip through JSON because the bridge does: an undefined option never reaches the wire.
+  const native = {
+    call: async (method, params) => {
+      calls.push([method, JSON.parse(JSON.stringify(params))]);
+      return { id: 1 };
+    },
+  };
+  const rt = new DubRuntime(new Browser(native));
+  t.after(() => rt.close());
+
+  const res = await rt.code.evaluate(`
+    await ctx.call("dub.tabs.back", { tab: 1, waitUntil: "load" });
+    await ctx.call("dub.tabs.forward", { tab: 1, waitUntil: "commit" });
+    await ctx.call("dub.tabs.reload", { tab: 1, ignoreCache: true, waitUntil: "networkidle" });
+    await ctx.call("dub.tabs.back", { tab: 1 });
+    await ctx.call("dub.tabs.forward", { tab: 1 });
+    await ctx.call("dub.tabs.reload", { tab: 1 });
+    ctx.done({});
+  `);
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.deepEqual(calls, [
+    ['tabs.back', { tab: 1, waitUntil: 'load' }],
+    ['tabs.forward', { tab: 1, waitUntil: 'commit' }],
+    ['tabs.reload', { tab: 1, ignoreCache: true, waitUntil: 'networkidle' }],
+    ['tabs.back', { tab: 1 }],
+    ['tabs.forward', { tab: 1 }],
+    ['tabs.reload', { tab: 1, ignoreCache: false }],
+  ]);
+});
+
 test('Reactive triggers support code, jev->agent escalation, and universal MCP handoff turns over live push stream', async t => {
   const fx = await startFixtureSocket(t);
   const browser = new Browser(new NativeBridge(fx.sock, 5000));
