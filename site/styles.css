@@ -604,6 +604,16 @@ pre code {
   color: var(--ink);
 }
 
+.copy-status {
+  display: block;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.copy-status:not(:empty) {
+  margin-top: 8px;
+}
+
 /* Table */
 .table-wrap {
   overflow-x: auto;

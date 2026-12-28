@@ -1,6 +1,6 @@
 # Acceptance and delivery plan
 
-All incomplete items below belong to [plue#777](https://github.com/smithersai/plue/issues/777). This is the full launch contract, not a list of work claimed done. The original scope is preserved in [spec.md](spec.md).
+All incomplete items below belong to [plue#777](https://github.com/smithersai/plue/issues/777). This is the full launch contract, not a list of work claimed done. The original scope is preserved in [spec.md](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/spec.md).
 
 ## Build sequence
 
@@ -54,7 +54,7 @@ Stages B–E share one builder. Do not finish a polished launch page before the 
 
 `npm run build:native`, `npm run build`, and `npm test` passed on the initial local checkpoint. Eleven tests cover compiled native framing, fragmentation/UTF-8, concurrency, whole-call deadlines, invalid lengths/inputs, SDK envelope identity, real MCP client routing through incur to a protocol fixture, native error propagation, input validation and HTTP host/origin/token handling. These tests do not satisfy any gate that requires a real browser.
 
-The [first-build plan](first-build.md) defines the GN/lifecycle patch points and bounded-request contract for Stage A. These are planned requirements, not completed browser tests.
+The [first-build plan](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/first-build.md) defines the GN/lifecycle patch points and bounded-request contract for Stage A. These are planned requirements, not completed browser tests.
 
 ## API decisions to finish during implementation
 

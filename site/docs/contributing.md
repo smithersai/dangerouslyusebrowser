@@ -36,4 +36,4 @@ Every change is measured by five Uphill backpressure categories:
 4. **Testing & Fuzzing**: Real tests for every behavior change, fuzz coverage on wire/auth/install boundaries, compiled-fork browser proofs for browser claims.
 5. **Docs, Wiki & Footprint**: Lean prebuilds, zero broken Markdown links, up-to-date wiki, Mythical History, and `llms.txt`.
 
-Never claim an unbuilt Chromium patch or a bridge-fixture test proves compiled-browser behavior. See [docs/acceptance.md](docs/acceptance.md) and [docs/first-build.md](docs/first-build.md) for the full contract.
+Never claim an unbuilt Chromium patch or a bridge-fixture test proves compiled-browser behavior. See [docs/acceptance.md](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/acceptance.md) and [docs/first-build.md](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/first-build.md) for the full contract.

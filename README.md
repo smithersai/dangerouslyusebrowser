@@ -96,7 +96,7 @@ npm ci
 npm run build:native
 npm run typecheck
 npm run build
-npm test                                   # 86 host-side tests
+npm test                                   # host-side tests
 npm run test:fuzz                          # seeded adversarial and model-based fuzz suites
 npm run bench                              # benchmarks with zero-tolerance parity gate (-- --smoke for CI)
 lake --dir verify/lean build               # Lean 4.35.0 proofs + oracle executable
@@ -120,7 +120,7 @@ Every number below is from one run on 2026-12-06 in a 4-vCPU Linux x86-64 contai
 | SMT-LIB2 proofs ([`verify/smt/`](verify/smt/)) | Bit-precise bounds in the C++ bridge, token and session arithmetic, gate and boundary decision tables | 28 theorems proved, 17 hypothesis sets satisfiable, 68 source spans pinned; a mutated source, pin or proof file fails the check | `python3 verify/smt/run_smt_suite.py` |
 | Safety audit ([`SAFETY.md`](SAFETY.md)) | Every memory, handle, thread, process, filesystem, dynamic-code, token and policy-gate operation in `native/` and `src/` has an argument and a machine-checked tier | 92 scopes, 265 operations, 6 C ABI exports, 0 drift | `python3 scripts/check-safety-audit.py --stats` |
 | Adversarial fuzzing ([`tests/fuzz-adversarial.test.mjs`](tests/fuzz-adversarial.test.mjs), [`tests/fuzz.test.mjs`](tests/fuzz.test.mjs)) | Real HTTP server, `TokenAuthority`, compiled N-API addon and `TriggerEngine` against independent reference models | 16 suites pass; the 6 model-based suites run 3,390 seeded trials with 0 disagreements | `npm run test:fuzz` |
-| Host-side tests ([`tests/`](tests/)) | Bridge, MCP, auth, plugins, triggers, launch, CLI, security regressions | 78 of 78 pass | `npm test` |
+| Host-side tests ([`tests/`](tests/)) | Bridge, MCP, auth, plugins, triggers, launch, CLI, security regressions | See current run | `npm test` |
 | Benchmarks ([`bench/run.ts`](bench/run.ts)) | 6 hot paths, warm and cold variants sampled in interleaved rounds; every result checked against an expected answer | 41,400 results checked, 0 mismatches | `npm run bench` |
 
 Benchmark medians from that run (300 samples per row; min, p95, p99 and IQR are in the command output):
