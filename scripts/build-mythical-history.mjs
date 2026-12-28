@@ -7,6 +7,7 @@
  *   - .smithers/wiki/mythical-history.md (Obsidian-compatible Markdown chronicle)
  *   - site/history.html (Interactive public Mythical History page)
  */
+import { pageMetadata } from './site-brand.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -253,8 +254,11 @@ const html = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mythical History | Dub (DangerouslyUseBrowser)</title>
-  <meta name="description" content="Source-grounded Mythical History of Dub, the Chromium 157 fork built publicly on Smithers Cloud.">
+  ${pageMetadata(
+    '/history',
+    'Mythical History | Dub (DangerouslyUseBrowser)',
+    'Source-grounded Mythical History of Dub, the Chromium 157 fork built publicly on Smithers Cloud.'
+  )}
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
@@ -345,6 +349,7 @@ const html = `<!doctype html>
     <footer>
       <span>Generated automatically from <code>jj log</code> and <code>.smithers/wiki/mythical-history.md</code></span>
       <span><a href="https://smithers.sh/smithersai/dangerouslyusebrowser">smithers.sh/smithersai/dangerouslyusebrowser</a></span>
+      <a href="https://smithers.sh/brand">Brand assets</a>
     </footer>
   </div>
 </body>

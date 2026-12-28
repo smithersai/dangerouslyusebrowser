@@ -9,6 +9,7 @@
  *   - site/llms-full.txt    (full concatenated technical corpus for LLMs)
  *   - site/wiki.html        (interactive public Wiki UI)
  */
+import { pageMetadata } from './site-brand.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -356,8 +357,11 @@ const wikiHtml = `<!doctype html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Engineering Wiki | Dub (DangerouslyUseBrowser)</title>
-  <meta name="description" content="Source-cited Obsidian-compatible engineering wiki for Dub (Chromium 157 fork, C++20 N-API, MCP one-time auth, and Smithers Cloud factory).">
+  ${pageMetadata(
+    '/wiki',
+    'Engineering Wiki | Dub (DangerouslyUseBrowser)',
+    'Source-cited Obsidian-compatible engineering wiki for Dub (Chromium 157 fork, C++20 N-API, MCP one-time auth, and Smithers Cloud factory).'
+  )}
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="theme.js"></script>
@@ -442,6 +446,7 @@ const wikiHtml = `<!doctype html>
     <footer>
       <span>Generated from <code>.smithers/wiki/</code> &middot; Read by <code>smithers.sh</code> via <code>llms.txt</code></span>
       <span><a href="https://smithers.sh/smithersai/dangerouslyusebrowser">smithers.sh/smithersai/dangerouslyusebrowser</a></span>
+      <a href="https://smithers.sh/brand">Brand assets</a>
     </footer>
   </div>
 

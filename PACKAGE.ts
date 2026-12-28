@@ -241,6 +241,22 @@ const testSiteControls = S.Shell.Test({
   timeout: "5m"
 })
 
+const testSiteBrand = S.Shell.Test({
+  summary: "Check link previews, brand links, Agent symbols and licensed fonts on all four public pages",
+  bin: node,
+  args: ["--test", "tests/site-brand.test.mjs"],
+  data: [
+    S.file("//scripts/site-brand.mjs"),
+    S.glob("//site/*.html"),
+    S.glob("//site/*.css"),
+    S.glob("//site/*.svg"),
+    S.glob("//site/fonts/**"),
+    S.file("//tests/site-brand.test.mjs")
+  ],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const testOutageDrill = S.Shell.Test({
   summary: "Run the checkout outage drill and compare its documented output",
   bin: node,
@@ -293,6 +309,7 @@ export const Package = S.Package({
     "test-launch-socket": testLaunchSocket,
     "test-serve": testServe,
     "test-site-controls": testSiteControls,
+    "test-site-brand": testSiteBrand,
     "test-outage-drill": testOutageDrill,
     "overlay-check": overlayCheck,
     "cli-smoke": cliSmoke

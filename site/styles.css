@@ -17,7 +17,13 @@
   --ok-soft: var(--sm-wash);
   --mono: var(--sm-mono);
   --sans: var(--sm-sans);
-  --measure: 840px;
+  --measure: 980px;
+  --symbol: url('./mark.svg');
+}
+
+:root[data-theme="dark"] { --symbol: url('./mark-dark.svg'); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --symbol: url('./mark-dark.svg'); }
 }
 
 .theme-btn {
@@ -46,7 +52,7 @@
   padding: 18px;
   border-radius: 12px;
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: radial-gradient(var(--sm-gridDot) 1px, transparent 1px) 50% 50% / var(--sm-grid) var(--sm-grid), var(--surface);
   overflow-x: auto;
 }
 
@@ -164,17 +170,16 @@ header {
   gap: 16px;
   padding: 28px 0 24px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 56px;
+  margin-bottom: 48px;
 }
 
 .brand::before {
   content: "";
   content: "" / "Smithers";
   display: block;
-  width: clamp(5.5rem, 26vw, 7.5rem);
-  aspect-ratio: 630 / 108;
-  background: currentColor;
-  mask: url('./mark.svg') center / contain no-repeat;
+  width: 32px;
+  height: 32px;
+  background: var(--symbol) center / contain no-repeat;
 }
 
 .brand {
@@ -186,14 +191,15 @@ header {
 }
 
 .brand-name {
-  border-inline-start: 1px solid var(--sm-rule);
-  padding-inline-start: 10px;
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.02em;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
 }
 
 .brand-pkg {
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--sm-line);
   font-family: var(--mono);
   font-size: 12.5px;
   color: var(--subtle);
@@ -223,10 +229,6 @@ nav a[aria-current="page"] {
 nav a[aria-current="page"] {
   color: var(--ink);
   font-weight: 600;
-}
-
-.wrap-wide {
-  max-width: 980px;
 }
 
 /* Smithers Cloud Personalized Factory Switcher */
@@ -380,9 +382,9 @@ nav a[aria-current="page"] {
 }
 
 .cta-btn.primary {
-  background: var(--sm-brand);
-  color: var(--sm-onBrand);
-  border-color: var(--sm-brand);
+  background: var(--sm-signal);
+  color: var(--sm-onSignal);
+  border-color: var(--sm-signal);
 }
 
 .cta-btn:hover {
@@ -421,7 +423,7 @@ nav a[aria-current="page"] {
 
 /* Typography */
 h1 {
-  font-size: clamp(28px, 4.5vw, 38px);
+  font-size: clamp(32px, 5vw, 48px);
   line-height: 1.15;
   text-wrap: balance;
   letter-spacing: -0.03em;
@@ -487,6 +489,7 @@ section {
 }
 
 .dot {
+  flex-shrink: 0;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -763,19 +766,45 @@ footer {
   color: var(--subtle);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 960px) {
   .brand-pkg { display: none; }
+  nav { gap: 6px 14px; }
+}
 
+@media (max-width: 740px) {
   header {
+    position: relative;
     flex-direction: column;
     align-items: flex-start;
-    margin-bottom: 40px;
+    gap: 8px;
+    padding: 20px 0 12px;
+    margin-bottom: 32px;
   }
 
-  nav {
-    flex-wrap: wrap;
-    gap: 10px 14px;
+  .theme-btn {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    min-height: var(--sm-target);
   }
+
+  .cta-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .cta-btn {
+    justify-content: center;
+    min-height: var(--sm-target);
+    padding: 8px;
+    line-height: 1.35;
+    text-align: center;
+    text-wrap: balance;
+  }
+}
+
+@media (max-width: 640px) {
 
   .shot-grid-3 {
     grid-template-columns: 1fr;
@@ -791,8 +820,6 @@ footer {
 }
 
 /* Shared navigation and focus states for the home page and generated reports. */
-:root { color-scheme: light; }
-:root[data-theme="dark"] { color-scheme: dark; }
 
 :focus-visible,
 .wiki-shell .wiki-search:focus-visible {
@@ -821,15 +848,19 @@ footer {
   overflow-wrap: anywhere;
 }
 
-.wiki-shell .wiki-nav-btn.active {
+button, input { font-family: inherit; }
+
+.wiki-shell .wiki-nav-btn.active,
+.lh-filters .lh-filter-btn.active,
+.timeline .epoch-badge {
   background: var(--accent-soft);
-  border-color: var(--accent-border);
+  border-color: var(--accent);
 }
 
 :root .lh-pass { color: var(--sm-success); }
 :root .lh-warn, :root .lh-gain { color: var(--sm-warning); }
 :root .lh-fail { color: var(--sm-danger); }
-.lh-gauge-card text { fill: var(--sm-ink); }
+.lh-gauge-card text, .lh-composite text { fill: var(--sm-ink); }
 
 @media (prefers-reduced-motion: no-preference) {
   .copy-btn, .persona-btn, .theme-btn, nav a {
@@ -838,6 +869,8 @@ footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .wiki-shell .wiki-nav-btn { transition: none; }
+
   .lh-gauges .lh-gauge-card,
   .lh-gauges .lh-gauge-card:hover {
     transform: none;
