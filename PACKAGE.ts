@@ -241,6 +241,15 @@ const testSiteControls = S.Shell.Test({
   timeout: "5m"
 })
 
+const testOutageDrill = S.Shell.Test({
+  summary: "Run the checkout outage drill and compare its documented output",
+  bin: node,
+  args: ["--test", "tests/outage-drill.test.mjs"],
+  data: [nativeBuild, tsBuild, S.glob("//demos/outage-drill/**"), S.file("//tests/outage-drill.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const overlayCheck = S.Shell.Test({
   summary: "Verify pinned Chromium 157 revision, unified patches, and leak-free overlay files",
   bin: node,
@@ -284,6 +293,7 @@ export const Package = S.Package({
     "test-launch-socket": testLaunchSocket,
     "test-serve": testServe,
     "test-site-controls": testSiteControls,
+    "test-outage-drill": testOutageDrill,
     "overlay-check": overlayCheck,
     "cli-smoke": cliSmoke
   }

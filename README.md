@@ -165,4 +165,12 @@ DUB_BROWSER=/path/to/dub-chromium/chrome npm run test:browser
 DUB_BROWSER=/path/to/dub-chromium/chrome node demos/run-demos.mjs
 ```
 
+### Write a plugin
+
+[`demos/outage-drill/`](demos/outage-drill/README.md) is a typed plugin that rehearses a payment-provider outage and reports whether your checkout charges a customer twice. It runs without the compiled fork:
+
+```sh
+node demos/outage-drill/run.mjs
+```
+
 See the [Engineering Wiki](.smithers/wiki/README.md), [Mythical History](.smithers/wiki/mythical-history.md), [2026-11-23 evidence bundle](docs/evidence/2026-11-23/README.md), [visual build plan](docs/plan.html), [implementation contract](docs/spec.md), [native seam census](docs/seams.md), [decisions](docs/decisions.md), [build plan](docs/build.md), [first-build integration](docs/first-build.md), and [acceptance gates](docs/acceptance.md).
