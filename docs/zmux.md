@@ -2,7 +2,7 @@
 
 [zmux](https://github.com/smithersai/zmux) keeps a terminal process running while the agent that started it disconnects. That suits `dub serve`, which must outlive any one agent turn. Neither project depends on the other. An agent registers both MCP servers and uses zmux to start, read and stop Dub.
 
-1. **Start** with `zmux_create_session`. Run `exec node bin/dub.mjs serve --format json --print-one-time-token` and pass `cols: 1000`. `exec` makes Dub the pane leader, so the pane reports Dub's own exit status.
+1. **Start** with `zmux_create_session`. In the Dub checkout, run `exec node bin/dub.mjs serve --browser /path/to/dub-chromium/chrome --format json --print-one-time-token` and pass `cols: 1000`. `exec` makes Dub the pane leader, so the pane reports Dub's own exit status.
 2. **Read** the startup record with `zmux_read_screen` until its `text` parses as JSON. Do not scrape lines. The screen breaks a long line at the pane width without marking it, so at the default 80 columns a path or token can lose its tail. JSON turns that into a parse error. For a pane that is already narrow, `zmux capture <pane>` returns the unwrapped output.
 3. **Exchange** `oneTimeAuth.token` at `exchangeEndpoint`, then connect to `endpoint` with the session token. The one-time token stays in zmux scrollback, so exchange it at once.
 4. **Stop** with `zmux_signal` `INT` or `zmux_send_key` `C-c`, then `zmux_wait` for exit. A clean stop exits 0. `zmux_terminate` also stops the browser, but it allows 300 ms before it kills the process group, which can cut off a profile flush.

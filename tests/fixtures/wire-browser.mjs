@@ -5,6 +5,7 @@
 // DUB_FIXTURE_LOG       append one line per lifecycle event
 // DUB_FIXTURE_PROTOCOL  protocol number to answer with (default 1), to simulate a newer fork
 // DUB_FIXTURE_HANGUP    "ignore" leaves the browser running on SIGHUP, like a hung shutdown
+// DUB_FIXTURE_SLOW      milliseconds between a signal and the exit, like a browser saving its profile
 import { appendFileSync, lstatSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:net';
 
@@ -64,7 +65,9 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     if (signal === 'SIGHUP' && process.env.DUB_FIXTURE_HANGUP === 'ignore') return;
     const current = lstatSync(socketPath, { throwIfNoEntry: false });
     if (current && current.dev === bound?.dev && current.ino === bound?.ino) unlinkSync(socketPath);
-    log('exit');
-    process.exit(0);
+    setTimeout(() => {
+      log('exit');
+      process.exit(0);
+    }, Number(process.env.DUB_FIXTURE_SLOW ?? 0));
   });
 }
