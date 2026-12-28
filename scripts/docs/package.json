@@ -1,0 +1,8 @@
+{
+  "name": "dub-static-docs-smoke",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright-core": "1.57.0"
+  }
+}

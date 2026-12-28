@@ -90,12 +90,25 @@ jobs:
           node scripts/build-audit-report.mjs
           node scripts/build-knowledge.mjs
           ./node_modules/.bin/smthrs ci //.smithers:* --ui plain
+      - name: Install the docs browser
+        run: |
+          npm ci --prefix scripts/docs --ignore-scripts
+          scripts/docs/node_modules/.bin/playwright-core install --with-deps --only-shell chromium
+      - name: Exercise the built docs in Chromium and record the asset digest
+        id: docs-smoke
+        run: bash scripts/docs/check.sh
       - name: Deploy site to dangerouslyusebrowser.smithers.sh
         if: env.CLOUDFLARE_API_TOKEN != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          EXPECTED_DOCS_SHA256: ${{ steps.docs-smoke.outputs.digest }}
         run: |
+          actual="$(node scripts/docs/site.mjs)"
+          if [[ -z "$EXPECTED_DOCS_SHA256" || "$actual" != "$EXPECTED_DOCS_SHA256" ]]; then
+            echo "::error::Docs assets changed after the browser check"
+            exit 1
+          fi
           npx wrangler deploy --config site/wrangler.jsonc
       - name: Verify live docs, wiki, history, audit, and llms.txt
         if: env.CLOUDFLARE_API_TOKEN != ''
