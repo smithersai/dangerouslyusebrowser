@@ -546,6 +546,10 @@ section {
 }
 
 /* Code */
+/* Geist Mono joins --, // and -> into one shape. Commands must show every character. */
+:where(code, pre, svg text) {
+  font-variant-ligatures: none;
+}
 code {
   font-family: var(--mono);
   font-size: 0.875em;

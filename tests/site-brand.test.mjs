@@ -37,6 +37,7 @@ test('Dub packages both Agent symbols, the compact favicon and the licensed font
   assert.match(css, /\[data-theme="dark"\].*mark-dark\.svg/);
   assert.match(css, /\.cta-btn\.primary\s*{\s*background: var\(--sm-signal\)/);
   assert.match(paper, /--sm-signal: #ffdc3d/);
+  assert.match(css, /:where\(code, pre, svg text\) {\s*font-variant-ligatures: none;/);
   assert.match(asset('fonts/OFL.txt'), /SIL OPEN FONT LICENSE/i);
   for (const name of ['Geist', 'GeistMono']) {
     const path = 'fonts/' + name + '.woff2';
