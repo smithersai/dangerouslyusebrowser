@@ -722,7 +722,7 @@ Source baseline: Chromium [`0e331aaf43bf5e1ffe16e65140de2d925c18f0a2`](https://c
 
 # Acceptance and delivery plan
 
-All incomplete items below belong to [plue#777](https://github.com/smithersai/plue/issues/777). This is the full launch contract, not a list of work claimed done. The original scope is preserved in [spec.md](spec.md).
+All incomplete items below belong to [plue#777](https://github.com/smithersai/plue/issues/777). This is the full launch contract, not a list of work claimed done. The original scope is preserved in [spec.md](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/spec.md).
 
 ## Build sequence
 
@@ -776,7 +776,7 @@ Stages B–E share one builder. Do not finish a polished launch page before the 
 
 `npm run build:native`, `npm run build`, and `npm test` passed on the initial local checkpoint. Eleven tests cover compiled native framing, fragmentation/UTF-8, concurrency, whole-call deadlines, invalid lengths/inputs, SDK envelope identity, real MCP client routing through incur to a protocol fixture, native error propagation, input validation and HTTP host/origin/token handling. These tests do not satisfy any gate that requires a real browser.
 
-The [first-build plan](first-build.md) defines the GN/lifecycle patch points and bounded-request contract for Stage A. These are planned requirements, not completed browser tests.
+The [first-build plan](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/first-build.md) defines the GN/lifecycle patch points and bounded-request contract for Stage A. These are planned requirements, not completed browser tests.
 
 ## API decisions to finish during implementation
 
@@ -833,7 +833,7 @@ Every change is measured by five Uphill backpressure categories:
 4. **Testing & Fuzzing**: Real tests for every behavior change, fuzz coverage on wire/auth/install boundaries, compiled-fork browser proofs for browser claims.
 5. **Docs, Wiki & Footprint**: Lean prebuilds, zero broken Markdown links, up-to-date wiki, Mythical History, and `llms.txt`.
 
-Never claim an unbuilt Chromium patch or a bridge-fixture test proves compiled-browser behavior. See [docs/acceptance.md](docs/acceptance.md) and [docs/first-build.md](docs/first-build.md) for the full contract.
+Never claim an unbuilt Chromium patch or a bridge-fixture test proves compiled-browser behavior. See [docs/acceptance.md](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/acceptance.md) and [docs/first-build.md](https://github.com/smithersai/dangerouslyusebrowser/blob/main/docs/first-build.md) for the full contract.
 
 
 ---

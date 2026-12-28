@@ -223,6 +223,24 @@ const testLaunchSocket = S.Shell.Test({
   timeout: "5m"
 })
 
+const testServe = S.Shell.Test({
+  summary: "Run server lifecycle and port reuse tests",
+  bin: node,
+  args: ["--test", "tests/serve.test.mjs"],
+  data: [nativeBuild, tsBuild, S.file("//tests/serve.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
+const testSiteControls = S.Shell.Test({
+  summary: "Check the site controls against the current HTML",
+  bin: node,
+  args: ["--test", "tests/site-controls.test.mjs"],
+  data: [S.file("//site/index.html"), S.file("//tests/site-controls.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const overlayCheck = S.Shell.Test({
   summary: "Verify pinned Chromium 157 revision, unified patches, and leak-free overlay files",
   bin: node,
@@ -264,6 +282,8 @@ export const Package = S.Package({
     "test-cli-scripts": testCliScripts,
     "test-launch": testLaunch,
     "test-launch-socket": testLaunchSocket,
+    "test-serve": testServe,
+    "test-site-controls": testSiteControls,
     "overlay-check": overlayCheck,
     "cli-smoke": cliSmoke
   }
