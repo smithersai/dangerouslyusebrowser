@@ -17,5 +17,8 @@ export function pageMetadata(path, title, description) {
   <meta property="og:image:alt" content="Smithers Dub">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${image}">
-  <meta name="twitter:image:alt" content="Smithers Dub">`;
+  <meta name="twitter:image:alt" content="Smithers Dub">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141521">
+  <link rel="apple-touch-icon" href="https://smithers.sh/apple-touch-icon.png">`;
 }
