@@ -899,6 +899,8 @@ A one-time token expires in 120 seconds by default and a second exchange fails w
 
 ## Tools
 
+The [skill test](https://github.com/smithersai/dangerouslyusebrowser/blob/main/tests/skill.test.mjs) compares this table with the tools a full build serves.
+
 | Group | Tools |
 | --- | --- |
 | Browser | `status` |
