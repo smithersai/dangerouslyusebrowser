@@ -36,6 +36,8 @@ The following observations describe the initial build checkpoint.
 - GN generation and Chromium compilation: not run.
 - Real-browser acceptance suite and demo: not implemented/run.
 
+On 2026-12-28 the five patches applied in order, with `git apply`, to the 44 files they change at the pinned revision (38 from Chromium `157.0.8082.0`, 6 from the V8 commit its `DEPS` names). That run was on Linux x86-64. It shows that the patches match the pin. It does not show that they compile, and it is not Milestone 4 acceptance.
+
 ## Published installation assets
 
 The [v0.1.0-alpha.1 GitHub release](https://github.com/smithersai/dangerouslyusebrowser/releases/tag/v0.1.0-alpha.1) includes the npm package `dangerouslyusebrowser-0.1.0-alpha.1.tgz` and the checksum manifest `SHA256SUMS.txt`. The installable Chromium platform archive and its corresponding checksum entry are absent from that release. `dub install` requires both.

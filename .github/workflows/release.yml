@@ -155,6 +155,11 @@ jobs:
         run: |
           tag="v${{ needs.plan.outputs.version }}"
           if gh release view "$tag" >/dev/null 2>&1; then
+            # `dub install` reads the browser bundle checksums from this file; keep them.
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx SHA256SUMS.txt; then
+              gh release download "$tag" --pattern SHA256SUMS.txt --output released-sums.txt
+              awk '$2 !~ /^[*]?dangerouslyusebrowser-/' released-sums.txt >> SHA256SUMS.txt
+            fi
             gh release upload "$tag" dangerouslyusebrowser-*.tgz SHA256SUMS.txt --clobber
           else
             gh release create "$tag" dangerouslyusebrowser-*.tgz SHA256SUMS.txt \
