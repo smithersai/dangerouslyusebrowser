@@ -170,17 +170,23 @@ const testSecurityRegressions = S.Shell.Test({
 
 const testFactory = S.Shell.Test({
   summary: "Verify Smithers Cloud home schema, factory flows, CI trust isolation, test targets, wiki, and audit UI",
+  tools: [S.Host.bin("bash")],
   bin: node,
-  args: ["--test", "tests/factory.test.mjs"],
+  args: ["--test", "tests/factory.test.mjs", "tests/deployed-docs.test.mjs"],
   data: [
     S.file("//PACKAGE.ts"),
     S.glob("//tests/*.test.mjs"),
+    S.file("//scripts/verify-deployed-docs.mjs"),
     S.file("//.mcp.json"),
     factorySources,
     S.glob("//.github/workflows/**"),
-    S.file("//site/llms.txt"),
-    S.file("//site/audit.html"),
-    S.file("//site/history.html")
+    S.glob("//site/*.html"),
+    S.glob("//site/llms*.txt"),
+    S.file("//site/SKILL.md"),
+    S.file("//site/audit-summary.json"),
+    S.file("//site/docs/start-here.md"),
+    S.file("//site/docs/lighthouse-audit.md"),
+    S.file("//site/theme.js")
   ],
   sandbox: "none",
   timeout: "5m"
