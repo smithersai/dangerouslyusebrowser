@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream, existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
@@ -110,12 +110,14 @@ export async function installBrowser(options: InstallOptions = {}): Promise<Inst
   const expectedSha = sums.get(tarballName);
   if (!expectedSha) {
     throw new Error(
-      `No checksum entry for ${tarballName} in ${baseUrl}/SHA256SUMS.txt. Available: ${[...sums.keys()].join(', ') || 'none'}`
+      `No checksum entry for ${tarballName} in ${baseUrl}/SHA256SUMS.txt. Available: ${[...sums.keys()].join(', ') || 'none'}. ` +
+      'Choose a release with a verified browser bundle or set DUB_BROWSER to an existing Dub build when starting the server.'
     );
   }
 
   await mkdir(cacheDir, { recursive: true });
-  const stageDir = await mkdtemp(join(tmpdir(), 'dub-download-'));
+  // Same directory as the destination: rename() fails across filesystems, and /tmp is often a tmpfs.
+  const stageDir = await mkdtemp(join(cacheDir, '.dub-download-'));
   try {
     const tarballPath = join(stageDir, tarballName);
     const actualSha = await fetchToFileWithSha256(`${baseUrl}/${tarballName}`, tarballPath);

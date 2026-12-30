@@ -7,6 +7,7 @@ const node = S.Host.bin("node")
 const npm = S.Host.bin("npm")
 const cxx = S.Host.bin("c++")
 const sh = S.Host.bin("sh")
+const bash = S.Host.bin("bash")
 
 // Tight source closures so unrelated edits never invalidate cached build/test targets.
 const manifests = S.Filegroup({
@@ -257,6 +258,22 @@ const testSiteBrand = S.Shell.Test({
   timeout: "5m"
 })
 
+const testReleaseWorkflow = S.Shell.Test({
+  summary: "Run the release upload step against a stand-in GitHub and check the published checksums",
+  bin: node,
+  tools: [bash, sh],
+  args: ["--test", "tests/release-workflow.test.mjs"],
+  data: [
+    S.file("//.github/workflows/release.yml"),
+    S.file("//tests/release-workflow.test.mjs"),
+    S.file("//scripts/release-browser.mjs"),
+    S.file("//src/download.ts"),
+    S.file("//package.json")
+  ],
+  sandbox: "none",
+  timeout: "2m"
+})
+
 const testOutageDrill = S.Shell.Test({
   summary: "Run the checkout outage drill and compare its documented output",
   bin: node,
@@ -310,6 +327,7 @@ export const Package = S.Package({
     "test-serve": testServe,
     "test-site-controls": testSiteControls,
     "test-site-brand": testSiteBrand,
+    "test-release-workflow": testReleaseWorkflow,
     "test-outage-drill": testOutageDrill,
     "overlay-check": overlayCheck,
     "cli-smoke": cliSmoke

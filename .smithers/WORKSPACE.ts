@@ -26,7 +26,7 @@ export const Workspace = S.Workspace("dub", {
     })
   }),
   host: S.Host({
-    bins: ["node", "npm", "bun", "c++", "sh"]
+    bins: ["node", "npm", "bun", "c++", "sh", "bash"]
   }),
   discovery: {
     prune: [

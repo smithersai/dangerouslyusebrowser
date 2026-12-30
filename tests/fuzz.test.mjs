@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createNetServer } from 'node:net';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -189,6 +189,10 @@ test('fuzz: installBrowser verifies SHA-256, rejects tampering and path traversa
   let mode = 'good';
   const server = createHttpServer((req, res) => {
     if (req.url === '/SHA256SUMS.txt') {
+      if (mode === 'package-only') {
+        res.writeHead(200).end(`${goodSha}  dangerouslyusebrowser-0.1.0-alpha.1.tgz\n`);
+        return;
+      }
       const sha = mode === 'evil' ? evilSha : goodSha;
       res.writeHead(200, { 'content-type': 'text/plain' }).end(`${sha}  ${tarballName}\n`);
       return;
@@ -212,6 +216,12 @@ test('fuzz: installBrowser verifies SHA-256, rejects tampering and path traversa
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const cacheDir = join(work, 'cache');
 
+  mode = 'package-only';
+  await assert.rejects(
+    installBrowser({ baseUrl, cacheDir, platform: 'linux', arch: 'x64' }),
+    /No checksum entry for dub-chromium-.*-linux-x64.*DUB_BROWSER/
+  );
+
   // 1. Tampered tarball must be rejected by SHA-256 check
   mode = 'tampered';
   await assert.rejects(
@@ -227,8 +237,15 @@ test('fuzz: installBrowser verifies SHA-256, rejects tampering and path traversa
     /unsafe tarball path/
   );
 
-  // 3. Valid download succeeds and subsequent call hits cache
+  // The cache may be on a separate mount. Prove the installer never needs
+  // system temp space by pointing TMPDIR at a nonexistent parent.
   mode = 'good';
+  const saved = process.env.TMPDIR;
+  process.env.TMPDIR = join(work, 'no-system-temp');
+  t.after(() => {
+    if (saved === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = saved;
+  });
   const res1 = await installBrowser({ baseUrl, cacheDir, platform: 'linux', arch: 'x64' });
   assert.equal(res1.cached, false);
   assert.equal(res1.sha256, goodSha);
@@ -237,6 +254,7 @@ test('fuzz: installBrowser verifies SHA-256, rejects tampering and path traversa
   const res2 = await installBrowser({ baseUrl, cacheDir, platform: 'linux', arch: 'x64' });
   assert.equal(res2.cached, true);
   assert.equal(res2.browserPath, res1.browserPath);
+  assert.deepEqual(await readdir(cacheDir), [bundleName], 'no download staging left behind');
 });
 
 test('fuzz: HTTP MCP boundary rejects malformed origins, hosts, tokens & garbage payloads', async t => {
