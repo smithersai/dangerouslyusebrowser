@@ -1,0 +1,65 @@
+WEBVTT
+
+1
+00:00:00.300 --> 00:00:05.800
+An agent asks Dub to move one tab forward by 31 days. We will follow that request through the source.
+
+2
+00:00:06.200 --> 00:00:10.400
+In Node, the request is checked, typed and turned into bytes.
+
+3
+00:00:10.400 --> 00:00:16.800
+A Unix socket carries it to the browser process. A Mojo message then takes it into the renderer.
+
+4
+00:00:17.200 --> 00:00:22.600
+The command accepts a tab and a short duration. A strict pattern parses the text.
+
+5
+00:00:22.600 --> 00:00:27.800
+Thirty-one days becomes a whole number of milliseconds.
+
+6
+00:00:28.200 --> 00:00:34.200
+The C++ client sends a four-byte length, then the JSON body. Ours was 146 bytes.
+
+7
+00:00:34.200 --> 00:00:39.800
+One deadline covers sending the request and reading the reply.
+
+8
+00:00:40.200 --> 00:00:44.800
+With an instant fixture, the native bridge took about 0.2 milliseconds.
+
+9
+00:00:44.800 --> 00:00:49.800
+The full MCP call took about 5. Browser time would come on top of both.
+
+10
+00:00:50.200 --> 00:00:55.400
+The browser validates the tab, then sends the same operation to each renderer process behind it.
+
+11
+00:00:55.400 --> 00:01:00.800
+A barrier holds the reply until every frame has answered or gone away.
+
+12
+00:01:01.200 --> 00:01:07.000
+Inside the page, the clock walks from timer to timer, firing each one at its exact due time.
+
+13
+00:01:07.000 --> 00:01:12.800
+A limit stops a very short interval from running for a month of page time.
+
+14
+00:01:13.200 --> 00:01:18.200
+A V8 hook looks up the page that is asking for the time, so the change stays in one tab.
+
+15
+00:01:18.200 --> 00:01:23.800
+In the project’s recording, one tab moved 31 days while the other moved about two seconds.
+
+16
+00:01:24.200 --> 00:01:29.800
+We ran the Node side. The browser side rests on source and project recordings.

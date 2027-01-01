@@ -1,0 +1,64 @@
+{
+  "ranAt": "2026-12-25T05:50:47.218Z",
+  "node": "v22.24.0",
+  "platform": "linux-x64",
+  "browser": "protocol fixture (no Chromium fork)",
+  "mint": {
+    "role": "agent",
+    "trust": "untrusted",
+    "scopes": [
+      "mcp:read",
+      "cache:read"
+    ],
+    "tokenPrefix": "dub_ott_"
+  },
+  "exchange": {
+    "trust": "untrusted",
+    "scopes": [
+      "mcp:read",
+      "cache:read"
+    ],
+    "tokenPrefix": "dub_ses_"
+  },
+  "toolCount": 76,
+  "wire": {
+    "prefixHex": "00000092",
+    "bodyBytes": 146,
+    "request": {
+      "protocol": 1,
+      "method": "clock.advance",
+      "params": {
+        "tab": 7,
+        "milliseconds": 2678400000
+      },
+      "timeoutMs": 30000
+    }
+  },
+  "blocked": {
+    "status": 403,
+    "code": -32003,
+    "message": "Untrusted principal cannot invoke privileged tool \"profile_attach\"",
+    "framesReachingSocket": 0
+  },
+  "replay": {
+    "status": 409,
+    "code": "OTT_ALREADY_USED"
+  },
+  "audit": [
+    "mint",
+    "redeem",
+    "replay_rejected"
+  ],
+  "latency": {
+    "nativeOnly": {
+      "samples": 300,
+      "medianMs": 0.183,
+      "p95Ms": 0.579
+    },
+    "fullMcp": {
+      "samples": 300,
+      "medianMs": 5.16,
+      "p95Ms": 10.324
+    }
+  }
+}
