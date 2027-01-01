@@ -10,9 +10,13 @@ function attachShutdownHandlers(close: () => Promise<void>): void {
     await close();
     process.removeListener('SIGINT', stop);
     process.removeListener('SIGTERM', stop);
+    process.removeListener('SIGHUP', stop);
   };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
+  // A closed terminal or terminated multiplexer pane. By default Node would exit without stopping the browser.
+  // The shell and the kernel can each send one, so a repeat must not end the shutdown early.
+  process.on('SIGHUP', stop);
 }
 
 /** Startup owns each resource until the shutdown handlers take over. */

@@ -233,6 +233,15 @@ const testServe = S.Shell.Test({
   timeout: "5m"
 })
 
+const testServeSignals = S.Shell.Test({
+  summary: "Check that each shutdown signal stops the launched browser",
+  bin: node,
+  args: ["--test", "tests/serve-signals.test.mjs"],
+  data: [nativeBuild, tsBuild, S.file("//tests/fixtures/wire-browser.mjs"), S.file("//tests/serve-signals.test.mjs")],
+  sandbox: "none",
+  timeout: "5m"
+})
+
 const testSiteControls = S.Shell.Test({
   summary: "Check the site controls against the current HTML",
   bin: node,
@@ -325,6 +334,7 @@ export const Package = S.Package({
     "test-launch": testLaunch,
     "test-launch-socket": testLaunchSocket,
     "test-serve": testServe,
+    "test-serve-signals": testServeSignals,
     "test-site-controls": testSiteControls,
     "test-site-brand": testSiteBrand,
     "test-release-workflow": testReleaseWorkflow,
